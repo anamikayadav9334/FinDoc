@@ -1,0 +1,65 @@
+# Food-delivery bill rules. A bill is checked against the version in force on its BILL DATE.
+# Values are starting points: confirm every rate with a CA before each release
+# (`verified_by_ca: false` until then). FinDoc is a checking tool, not tax advice.
+ruleset: food_delivery
+file_version: "2025.09.22-1"
+defaults:
+  tolerance_paise: 100   # ₹1 rounding tolerance
+rules:
+  - id: food_gst
+    version: 1
+    effective_from: 2017-07-01
+    params: {rate: 5}
+    description: GST on food (restaurant service via apps) = rate × (item total + packaging), printed as CGST + SGST halves.
+    source: https://cbic-gst.gov.in/gst-goods-services-rates.html
+    verified_by_ca: false
+
+  - id: delivery_fee_gst
+    version: 1
+    effective_from: 2017-07-01
+    effective_to: 2025-09-21
+    params: {rate: 0}
+    description: No GST on the delivery fee before 22 Sep 2025.
+    source: https://cbic-gst.gov.in/gst-goods-services-rates.html
+    verified_by_ca: false
+
+  - id: delivery_fee_gst
+    version: 2
+    effective_from: 2025-09-22
+    params: {rate: 18}
+    description: 18% GST on local delivery through e-commerce operators from 22 Sep 2025 (56th GST Council meeting changes).
+    source: https://cbic-gst.gov.in/gst-goods-services-rates.html
+    verified_by_ca: false
+
+  - id: platform_fee_gst
+    version: 1
+    effective_from: 2017-07-01
+    params: {rate: 18}
+    description: 18% GST on the platform fee, never charged again when the fee is printed as including GST.
+    source: https://cbic-gst.gov.in/gst-goods-services-rates.html
+    verified_by_ca: false
+
+  - id: total_math
+    version: 1
+    effective_from: 2017-07-01
+    description: Food + fees + taxes + extra charges − discount = amount paid, within ₹1.
+
+  - id: discount_applied
+    version: 1
+    effective_from: 2017-07-01
+    description: A coupon or discount shown on the bill is actually subtracted.
+
+  - id: extra_charges
+    version: 1
+    effective_from: 2017-07-01
+    description: Surge, rain, small-order and late-night fees are listed (flag only, never an error).
+
+  - id: gstin_format
+    version: 1
+    effective_from: 2017-07-01
+    description: Restaurant GSTIN has 15 characters, a valid state code and a valid check digit.
+
+  - id: duplicate
+    version: 1
+    effective_from: 2017-07-01
+    description: Same platform + order ID = duplicate. A different order ID is always a separate order.

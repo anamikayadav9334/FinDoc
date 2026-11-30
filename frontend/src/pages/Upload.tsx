@@ -188,6 +188,11 @@ function StatusTable({ docs, onDelete }: { docs: DocumentOut[]; onDelete: (id: n
                 <td>
                   <div className="filename">{d.filename}</div>
                   {d.status_reason && <div className="muted small">{d.status_reason}</div>}
+                  {d.checks && d.checks.failed > 0 && (
+                    <div className="small text-warning">
+                      {d.checks.failed} possible error{d.checks.failed > 1 ? "s" : ""} found
+                    </div>
+                  )}
                   {readLabel(d.read) && (
                     <div className={`small ${d.read?.hard_scan ? "text-warning" : "muted"}`}>{readLabel(d.read)}</div>
                   )}

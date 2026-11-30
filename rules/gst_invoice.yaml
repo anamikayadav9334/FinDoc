@@ -1,0 +1,50 @@
+# GST tax invoice rules. A bill is checked against the version in force on its INVOICE DATE.
+# Confirm with a CA before each release. FinDoc is a checking tool, not tax advice.
+ruleset: gst_invoice
+file_version: "2017.07.01-1"
+defaults:
+  tolerance_paise: 100   # ₹1 rounding tolerance
+rules:
+  - id: gstin_format
+    version: 1
+    effective_from: 2017-07-01
+    description: Seller (and buyer, if shown) GSTIN has 15 characters, a valid state code and check digit.
+    source: https://cbic-gst.gov.in/gst-acts.html
+
+  - id: tax_split
+    version: 1
+    effective_from: 2017-07-01
+    description: Intra-state supply charges CGST = SGST; inter-state charges IGST only. Buyer state from buyer GSTIN, else the home state in Settings.
+    source: https://cbic-gst.gov.in/gst-acts.html
+
+  - id: line_math
+    version: 1
+    effective_from: 2017-07-01
+    description: Quantity × rate = line amount; lines add up to the taxable value.
+
+  - id: tax_math
+    version: 1
+    effective_from: 2017-07-01
+    description: Taxable value × rate = tax for each rate; taxable value + tax = invoice total.
+
+  - id: rate_history
+    version: 1
+    effective_from: 2017-07-01
+    description: An item's GST rate matches this vendor's earlier bills for the same item (warning only).
+
+  - id: required_fields
+    version: 1
+    effective_from: 2017-07-01
+    description: Invoice number, invoice date and seller GSTIN are present.
+
+  - id: duplicate
+    version: 1
+    effective_from: 2017-07-01
+    params: {near_days: 7}
+    description: Same seller GSTIN + invoice number = duplicate. Same seller + amount within 7 days with a different invoice number = possible duplicate (warning).
+
+  - id: outlier
+    version: 1
+    effective_from: 2017-07-01
+    params: {factor: 3, min_history: 3}
+    description: Amount far above this vendor's usual range (over 3× the median of 3+ earlier bills).

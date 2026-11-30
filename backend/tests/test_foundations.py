@@ -102,7 +102,7 @@ def test_status_reports_mode_and_checks(client: TestClient) -> None:
     assert body["mode"] == "demo"
     assert body["banner"] == "DEMO MODE"
     names = {c["name"] for c in body["checks"]}
-    assert names == {"bind", "data_dir", "disk", "migrations", "ai"}
+    assert names == {"bind", "data_dir", "disk", "migrations", "ai", "rules"}
     assert all(c["result"] != "fail" for c in body["checks"])
 
 

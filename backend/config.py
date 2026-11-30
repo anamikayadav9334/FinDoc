@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     review_confidence: float = Field(default=0.85, ge=0, le=1)
     rules_dir: Path = Path("./rules")
     prompts_dir: Path = Path("./prompts")
+    home_state: str = "29"  # GST state code of your business; used when a buyer GSTIN is missing
     update_check: bool = False
 
     max_megapixels: int = Field(default=40, gt=0)

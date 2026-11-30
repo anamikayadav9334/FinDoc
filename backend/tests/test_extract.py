@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from backend.adapters.db.models import Extraction, LlmCall
+from backend.adapters.db.models import Check, Extraction, LlmCall
 from backend.api.app import create_app
 from backend.core.gstin import repair_gstin, validate_gstin
 from backend.core.pipeline.classify import classify_rules
@@ -250,13 +250,26 @@ def test_samples_classified_and_extracted(client: TestClient) -> None:
         stem = d["filename"].rsplit(".", 1)[0]
         label = json.loads((SAMPLES / "labels" / f"{stem}.json").read_text())
         if label["duplicate_of"] is None or d["status"] != "duplicate_file":
-            assert d["status"] == "extracted", (d["filename"], d["status"], d["status_reason"])
+            assert d["status"] in ("ready", "needs_review"), (
+                d["filename"],
+                d["status"],
+                d["status_reason"],
+            )
             ex = rows[d["id"]]
             assert ex.status == "ok" and ex.prompt_version.startswith("extract_")
             fields = json.loads(ex.fields_json)
             assert fields == label["fields"], d["filename"]
             conf = json.loads(ex.confidence_json)
             assert all(0 <= v <= 1 for v in conf.values())
+            # M7 end to end: stored check results equal the label's expected checks.
+            with sessions() as s:
+                got = {
+                    c.rule_id: c.result
+                    for c in s.scalars(select(Check).where(Check.document_id == d["id"]))
+                }
+            assert got == label["expected_checks"], d["filename"]
+            if any(v == "fail" for v in got.values()):
+                assert d["status"] == "needs_review"
     # Text-layer bills classify by rules: no classify call to the model.
     prompts_sent = [call["messages"][1]["content"] for call in model.calls]
     texts = [p if isinstance(p, str) else p[0]["text"] for p in prompts_sent]

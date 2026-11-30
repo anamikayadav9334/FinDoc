@@ -12,12 +12,13 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from backend.adapters.db.models import Document, Extraction, Page, PiiVault
+from backend.adapters.db.models import Check, Document, Extraction, Page, PiiVault
 from backend.adapters.llm.prompts import load_prompt
 from backend.adapters.llm.router import LlmUnavailable
 from backend.adapters.llm.router import Request as LlmRequest
 from backend.adapters.ocr.models import ensure_models
 from backend.adapters.pii.presidio import get_detector
+from backend.adapters.rules_files import load_ruleset
 from backend.adapters.storage.local import FileStorage, file_key
 from backend.config import Settings
 from backend.core.pipeline.classify import classify_rules
@@ -37,7 +38,8 @@ from backend.core.pipeline.intake import (
     inspect,
 )
 from backend.core.pipeline.mask import find_leaks, mask_pages
-from backend.core.schemas import SCHEMA_VERSION
+from backend.core.rules.engine import ListHistory, run_checks
+from backend.core.schemas import SCHEMA_VERSION, FoodBill, GstInvoice
 from backend.core.schemas.extraction import (
     ClassifyOut,
     FoodOut,
@@ -60,7 +62,10 @@ class DocStatus:
     MASKING = "masking"
     CLASSIFYING = "classifying"
     EXTRACTING = "extracting"
-    EXTRACTED = "extracted"  # fields read; checks come next (M7)
+    EXTRACTED = "extracted"  # fields read (only final when later steps are absent)
+    CHECKING = "checking"
+    READY = "ready"  # all checks pass, every key field confident: one-click confirm
+    NEEDS_REVIEW = "needs_review"
     UNSUPPORTED = "unsupported"
     NEEDS_MANUAL = "needs_manual"
     RECEIVED = "received"  # passed every step that exists so far (M2: intake only)
@@ -69,7 +74,17 @@ class DocStatus:
     FAILED = "failed"
 
     TERMINAL = frozenset(
-        {RECEIVED, REJECTED, DUPLICATE_FILE, FAILED, EXTRACTED, UNSUPPORTED, NEEDS_MANUAL}
+        {
+            RECEIVED,
+            REJECTED,
+            DUPLICATE_FILE,
+            FAILED,
+            EXTRACTED,
+            UNSUPPORTED,
+            NEEDS_MANUAL,
+            READY,
+            NEEDS_REVIEW,
+        }  # fmt: skip
     )
 
 
@@ -352,6 +367,84 @@ def step_extract(ctx: StepContext, session: Session, doc: Document) -> StepOutco
     return StepOutcome()
 
 
+def _bill_of(extraction: Extraction, doc_type: str | None) -> FoodBill | GstInvoice:
+    model = FoodBill if doc_type == "food_delivery" else GstInvoice
+    return model.model_validate_json(extraction.fields_json)
+
+
+def _history(session: Session, doc: Document) -> ListHistory:
+    """Earlier bills this one is compared with, in upload order. Exact file repeats and
+    bills already found to be duplicates are counted once (left out)."""
+    duplicates = set(
+        session.scalars(
+            select(Check.document_id).where(Check.rule_id == "duplicate", Check.result == "fail")
+        )
+    )
+    rows = session.execute(
+        select(Document, Extraction)
+        .join(Extraction, Extraction.document_id == Document.id)
+        .where(
+            Document.id < doc.id,
+            Extraction.status == "ok",
+            Document.status.not_in(
+                [DocStatus.DUPLICATE_FILE, DocStatus.REJECTED, DocStatus.FAILED]
+            ),
+        )
+        .order_by(Document.id)
+    ).all()
+    return ListHistory([_bill_of(e, d.doc_type) for d, e in rows if d.id not in duplicates])
+
+
+def step_validate(ctx: StepContext, session: Session, doc: Document) -> StepOutcome:
+    """Step 8: every money check in plain Python, against the rules in force on the bill date."""
+    extraction = session.scalar(
+        select(Extraction).where(Extraction.document_id == doc.id, Extraction.status == "ok")
+    )
+    if extraction is None or doc.doc_type is None:
+        return StepOutcome(DocStatus.NEEDS_MANUAL, "No extracted fields to check.")
+    bill = _bill_of(extraction, doc.doc_type)
+    ruleset = load_ruleset(ctx.settings.rules_dir, doc.doc_type)
+    results = run_checks(bill, ruleset, _history(session, doc), ctx.settings.home_state)
+    session.execute(delete(Check).where(Check.document_id == doc.id))
+    for r in results:
+        session.add(
+            Check(
+                document_id=doc.id,
+                rule_id=r.rule_id,
+                rule_version=r.rule_version,
+                rules_file_version=ruleset.file_version,
+                result=r.result,
+                message=r.message,
+                expected=r.expected[:64],
+                actual=r.actual[:64],
+            )  # fmt: skip
+        )
+    return StepOutcome()
+
+
+def step_route(ctx: StepContext, session: Session, doc: Document) -> StepOutcome:
+    """Step 9: ready for one-click confirm only if every check passes and every key field
+    is confident; otherwise needs review with the reasons."""
+    checks = list(session.scalars(select(Check).where(Check.document_id == doc.id)))
+    extraction = session.scalar(
+        select(Extraction).where(Extraction.document_id == doc.id, Extraction.status == "ok")
+    )
+    confidence = json.loads(extraction.confidence_json) if extraction else {}
+    threshold = ctx.settings.review_confidence
+    failed = [c for c in checks if c.result == "fail"]
+    unclear = sorted(k for k, v in confidence.items() if v < threshold)
+    reasons = []
+    if failed:
+        reasons.append(f"{len(failed)} possible error{'s' if len(failed) > 1 else ''} found")
+    if unclear:
+        reasons.append(f"check {', '.join(f.replace('_', ' ') for f in unclear)}")
+    if reasons:
+        return StepOutcome(DocStatus.NEEDS_REVIEW, "; ".join(reasons).capitalize() + ".")
+    warned = [c for c in checks if c.result == "warn"]
+    note = f"{len(warned)} note{'s' if len(warned) > 1 else ''} to look at." if warned else ""
+    return StepOutcome(DocStatus.READY, note)
+
+
 # (step name, function, document status while it runs)
 STEPS: list[tuple[str, StepFn, str]] = [
     ("intake", step_intake, DocStatus.CHECKING_FILE),
@@ -359,6 +452,8 @@ STEPS: list[tuple[str, StepFn, str]] = [
     ("mask", step_mask, DocStatus.MASKING),
     ("classify", step_classify, DocStatus.CLASSIFYING),
     ("extract", step_extract, DocStatus.EXTRACTING),
+    ("validate", step_validate, DocStatus.CHECKING),
+    ("route", step_route, DocStatus.CHECKING),
 ]
 FIRST_STEP = STEPS[0][0]
 

@@ -25,6 +25,9 @@ export type DocStatus =
   | "extracted"
   | "unsupported"
   | "needs_manual"
+  | "checking"
+  | "ready"
+  | "needs_review"
   | "received"
   | "rejected"
   | "duplicate_file"
@@ -38,6 +41,8 @@ export const TERMINAL: ReadonlySet<string> = new Set([
   "extracted",
   "unsupported",
   "needs_manual",
+  "ready",
+  "needs_review",
 ]);
 
 export type DocumentOut = {
@@ -54,6 +59,8 @@ export type DocumentOut = {
   duplicate_of: number | null;
   created_at: string;
   read: ReadSummary | null;
+  doc_type: "food_delivery" | "gst_invoice" | "unsupported" | null;
+  checks: { failed: number; warned: number; passed: number } | null;
 };
 
 export type ReadSummary = {

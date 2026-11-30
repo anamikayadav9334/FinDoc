@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import shutil
 import uuid
 from dataclasses import asdict, dataclass
@@ -13,6 +14,7 @@ from backend.adapters.db.engine import migrations_current
 from backend.config import LOCALHOST, AuthMode, Settings
 
 Result = Literal["pass", "warn", "fail"]
+log = logging.getLogger("findoc.startup")
 
 
 @dataclass(frozen=True)
@@ -89,6 +91,18 @@ def check_ai(settings: Settings) -> CheckResult:
     return CheckResult("ai", "pass", "AI provider configured.")
 
 
+def check_rules(settings: Settings) -> CheckResult:
+    from backend.adapters.rules_files import load_all
+
+    try:
+        rulesets = load_all(settings.rules_dir)
+    except Exception as exc:
+        return CheckResult("rules", "fail", f"Rules files are invalid: {exc}")
+    versions = ", ".join(f"{k} {v.file_version}" for k, v in rulesets.items())
+    log.info("rules loaded: %s", versions)
+    return CheckResult("rules", "pass", f"Rules loaded ({versions}).")
+
+
 def run_startup_checks(engine: Engine, settings: Settings) -> list[CheckResult]:
     return [
         check_bind(settings),
@@ -96,4 +110,5 @@ def run_startup_checks(engine: Engine, settings: Settings) -> list[CheckResult]:
         check_disk_space(settings),
         check_migrations(engine, settings),
         check_ai(settings),
+        check_rules(settings),
     ]

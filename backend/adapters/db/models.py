@@ -232,3 +232,22 @@ class Extraction(Base):
     cost_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
+
+
+class Check(Base):
+    """Rules engine result for one rule on one bill."""
+
+    __tablename__ = "checks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    rule_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    rule_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    rules_file_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    result: Mapped[str] = mapped_column(String(8), nullable=False)  # pass | warn | fail
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    expected: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    actual: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)

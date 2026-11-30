@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from backend.adapters.db.models import (
     AuditLog,
     CacheEntry,
+    Check,
     Document,
     Extraction,
     Job,
@@ -57,6 +58,21 @@ class PageOut(BaseModel):
     has_image: bool
 
 
+class CheckOut(BaseModel):
+    rule_id: str
+    rule_version: int
+    result: str
+    message: str
+    expected: str
+    actual: str
+
+
+class CheckSummary(BaseModel):
+    failed: int
+    warned: int
+    passed: int
+
+
 class DocumentOut(BaseModel):
     id: int
     filename: str
@@ -71,6 +87,8 @@ class DocumentOut(BaseModel):
     duplicate_of: int | None
     created_at: datetime
     read: ReadSummary | None = None
+    doc_type: str | None = None
+    checks: CheckSummary | None = None
 
 
 class Rejected(BaseModel):
@@ -116,7 +134,12 @@ def _summary(pages: list[Page]) -> ReadSummary | None:
     )
 
 
-def _out(doc: Document, job: Job | None, pages: list[Page] | None = None) -> DocumentOut:
+def _out(
+    doc: Document,
+    job: Job | None,
+    pages: list[Page] | None = None,
+    checks: list[Check] | None = None,
+) -> DocumentOut:
     return DocumentOut(
         id=doc.id,
         filename=doc.filename,
@@ -131,7 +154,23 @@ def _out(doc: Document, job: Job | None, pages: list[Page] | None = None) -> Doc
         duplicate_of=doc.duplicate_of,
         created_at=doc.created_at,
         read=_summary(pages or []),
+        doc_type=doc.doc_type,
+        checks=CheckSummary(
+            failed=sum(c.result == "fail" for c in checks),
+            warned=sum(c.result == "warn" for c in checks),
+            passed=sum(c.result == "pass" for c in checks),
+        )
+        if checks
+        else None,
     )
+
+
+def _checks_by_doc(s: Session, doc_ids: list[int]) -> dict[int, list[Check]]:
+    out: dict[int, list[Check]] = {}
+    if doc_ids:
+        for c in s.scalars(select(Check).where(Check.document_id.in_(doc_ids))):
+            out.setdefault(c.document_id, []).append(c)
+    return out
 
 
 def _pages_by_doc(s: Session, doc_ids: list[int]) -> dict[int, list[Page]]:
@@ -199,8 +238,9 @@ def list_documents(request: Request, limit: int = 200) -> list[DocumentOut]:
             .order_by(Document.id.desc())
             .limit(limit)
         ).all()
-        pages = _pages_by_doc(s, [d.id for d, _ in rows])
-        return [_out(d, j, pages.get(d.id)) for d, j in rows]
+        ids = [d.id for d, _ in rows]
+        pages, checks = _pages_by_doc(s, ids), _checks_by_doc(s, ids)
+        return [_out(d, j, pages.get(d.id), checks.get(d.id)) for d, j in rows]
 
 
 @router.get("/documents/{doc_id}")
@@ -214,7 +254,36 @@ def get_document(request: Request, doc_id: int) -> DocumentOut:
         if row is None:
             raise HTTPException(404, "Bill not found.")
         doc, job = row
-        return _out(doc, job, _pages_by_doc(s, [doc_id]).get(doc_id))
+        return _out(
+            doc,
+            job,
+            _pages_by_doc(s, [doc_id]).get(doc_id),
+            _checks_by_doc(s, [doc_id]).get(doc_id),
+        )
+
+
+ORDER = {"fail": 0, "warn": 1, "pass": 2}
+
+
+@router.get("/documents/{doc_id}/checks")
+def get_checks(request: Request, doc_id: int) -> list[CheckOut]:
+    """Rule results for one bill, problems first."""
+    with request.app.state.sessions() as s:
+        if s.get(Document, doc_id) is None:
+            raise HTTPException(404, "Bill not found.")
+        rows = s.scalars(select(Check).where(Check.document_id == doc_id))
+        out = [
+            CheckOut(
+                rule_id=c.rule_id,
+                rule_version=c.rule_version,
+                result=c.result,
+                message=c.message,
+                expected=c.expected,
+                actual=c.actual,
+            )  # fmt: skip
+            for c in rows
+        ]
+    return sorted(out, key=lambda c: (ORDER.get(c.result, 3), c.rule_id))
 
 
 @router.get("/documents/{doc_id}/pages")
@@ -371,6 +440,7 @@ def delete_document(request: Request, doc_id: int) -> Response:
         s.execute(sa_delete(PiiVault).where(PiiVault.document_id == doc_id))
         s.execute(sa_delete(CacheEntry).where(CacheEntry.document_id == doc_id))
         s.execute(sa_delete(Extraction).where(Extraction.document_id == doc_id))
+        s.execute(sa_delete(Check).where(Check.document_id == doc_id))
         s.execute(sa_delete(Job).where(Job.document_id == doc_id))
         s.execute(sa_delete(Document).where(Document.id == doc_id))
         _audit(s, "delete", f"document:{doc_id}", {})
