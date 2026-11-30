@@ -18,8 +18,13 @@ from backend.adapters.db.engine import (
     run_migrations,
     session_scope,
 )
+from backend.adapters.storage.local import LocalStorage
+from backend.api.documents import router as documents_router
 from backend.config import Mode, Settings, apply_overrides, get_settings
 from backend.startup import check_bind, ensure_data_dirs, run_startup_checks
+from backend.worker.pipeline import StepContext
+from backend.worker.runner import Worker
+from backend.worker.sandbox import shutdown as shutdown_sandbox
 
 DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
@@ -48,17 +53,40 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
         ensure_data_dirs(base_settings)
         run_migrations(base_settings.db_url)
         engine = make_engine(base_settings.db_url)
+        sessions = make_sessionmaker(engine)
         app.state.engine = engine
-        app.state.sessions = make_sessionmaker(engine)
+        app.state.sessions = sessions
         app.state.startup_checks = run_startup_checks(engine, base_settings)
-        yield
-        engine.dispose()
+        app.state.storage = LocalStorage(base_settings.files_dir)
+
+        def effective() -> Settings:
+            with session_scope(sessions) as session:
+                return apply_overrides(base_settings, read_setting_overrides(session))
+
+        app.state.effective_settings = effective
+        worker = Worker(
+            sessions,
+            StepContext(settings=base_settings, storage=app.state.storage),
+            threads=base_settings.worker_threads,
+        )
+        app.state.worker = worker
+        if base_settings.worker_autostart:
+            worker.start()
+        else:
+            worker.recover()
+        try:
+            yield
+        finally:
+            worker.stop()
+            shutdown_sandbox()
+            engine.dispose()
 
     app = FastAPI(title="FinDoc", version=__version__, lifespan=lifespan)
+    app.include_router(documents_router)
 
     def effective_settings(request: Request) -> Settings:
-        with session_scope(request.app.state.sessions) as session:
-            return apply_overrides(base_settings, read_setting_overrides(session))
+        settings: Settings = request.app.state.effective_settings()
+        return settings
 
     @app.get("/api/health")
     def health() -> dict[str, str]:

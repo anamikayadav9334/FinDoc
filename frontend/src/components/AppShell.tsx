@@ -66,7 +66,7 @@ export function AppShell({ status, error }: { status: AppStatus | null; error: s
               </ul>
             </div>
           )}
-          <Outlet />
+          <Outlet context={{ status }} />
         </main>
       </div>
     </>

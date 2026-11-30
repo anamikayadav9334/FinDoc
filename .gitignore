@@ -12,3 +12,4 @@ evals/golden/real-masked/
 .DS_Store
 # Rebuilt deterministically by: uv run python -m evals.generator golden
 evals/golden/synthetic/
+*.tsbuildinfo

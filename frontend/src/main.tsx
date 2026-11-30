@@ -10,6 +10,7 @@ import "./app.css";
 import { fetchStatus, type AppStatus } from "./api";
 import { AppShell } from "./components/AppShell";
 import { Placeholder } from "./pages/Placeholder";
+import { UploadPage } from "./pages/Upload";
 
 function App() {
   const [status, setStatus] = useState<AppStatus | null>(null);
@@ -37,17 +38,7 @@ function App() {
               />
             }
           />
-          <Route
-            path="upload"
-            element={
-              <Placeholder
-                title="Upload bills"
-                subtitle="Drop PDFs, photos or screenshots, up to 50 at once."
-                emptyTitle="Nothing uploaded"
-                emptyText="Uploading arrives in the next milestones."
-              />
-            }
-          />
+          <Route path="upload" element={<UploadPage />} />
           <Route
             path="bills"
             element={

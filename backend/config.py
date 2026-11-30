@@ -57,7 +57,15 @@ class Settings(BaseSettings):
     rules_dir: Path = Path("./rules")
     update_check: bool = False
 
+    max_megapixels: int = Field(default=40, gt=0)
+    max_batch_files: int = Field(default=50, gt=0)
     min_free_disk_mb: int = 1024
+
+    samples_dir: Path = Path("./samples")
+    worker_autostart: bool = True
+    worker_threads: int = Field(default=1, ge=1, le=16)
+    job_max_attempts: int = Field(default=3, ge=1)
+    intake_timeout_s: float = Field(default=30, gt=0)
 
     @property
     def listen_host(self) -> str:
@@ -70,6 +78,10 @@ class Settings(BaseSettings):
     @property
     def db_url(self) -> str:
         return f"sqlite:///{self.db_path}"
+
+    @property
+    def files_dir(self) -> Path:
+        return self.findoc_data_dir / "files"
 
     def data_subdirs(self) -> list[Path]:
         return [self.findoc_data_dir / n for n in ("files", "cache", "logs", "exports")]
