@@ -17,7 +17,7 @@ dependencies = [
     "python-multipart==0.0.20",
     "rapidocr-onnxruntime==1.4.4",
     "onnxruntime==1.20.1",
-    "opencv-python-headless==4.10.0.84",
+    "opencv-python-headless==5.1.0.95",
     "pillow-heif==0.21.0",
     "numpy==2.2.1",
     "presidio-analyzer==2.2.355",
