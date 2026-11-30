@@ -19,6 +19,7 @@ export type DocStatus =
   | "queued"
   | "checking_file"
   | "reading"
+  | "masking"
   | "received"
   | "rejected"
   | "duplicate_file"

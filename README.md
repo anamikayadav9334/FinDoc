@@ -1,6 +1,6 @@
 # FinDoc
 
-**Status: early development (milestone M3). Bills are added, safety-checked and read (PDF text or OCR), but not yet masked, extracted or verified.**
+**Status: early development (milestone M4). Bills are added, safety-checked, read (PDF text or OCR) and masked, but not yet extracted or verified.**
 
 FinDoc is a free, open-source app that runs entirely on your own computer. It reads food-delivery bills and GST invoices, checks every amount, GST rate and fee, and turns them into clean reports. No servers, no shared database, no telemetry.
 

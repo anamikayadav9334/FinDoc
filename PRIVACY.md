@@ -16,6 +16,10 @@ Real bills are never sent to a free-tier AI key; the app refuses before sending.
 
 **One-time model download (native install only):** on first use FinDoc downloads an English OCR model (about 9 MB) from Hugging Face and GitHub, pinned and checksum-verified. No bill data is sent. The Docker image already contains it. Set `OCR_MODEL_DOWNLOAD=false` to skip it.
 
-**Raw readings:** the text read from each page is stored in `findoc.db` next to the original file and is deleted with it. Only masked text is ever sent to an AI model.
+**Raw readings and the vault:** the text read from each page and the real values behind placeholders like `[PHONE_1]` are stored encrypted (AES-256-GCM) in `findoc.db`, with a key in `findoc-data/vault.key` readable only by you. They are deleted with the bill. Only masked text is ever sent to an AI model; if masking leaves a known personal value behind, the bill is stopped instead.
+
+**What is masked:** customer names, phone numbers, emails, street addresses (including the seller's), UPI IDs, PAN, Aadhaar and card numbers. GSTINs and business names are kept because the checks need them.
+
+**Logs** (`findoc-data/logs/`, kept 14 days) hold bill ids, never bill text; phone numbers, emails, UPI IDs and card numbers are scrubbed from every line as a safety net.
 
 API keys live only in `.env` or a key file readable only by you, never in the database, logs or Git.

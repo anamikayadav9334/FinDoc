@@ -1,0 +1,216 @@
+"""Presidio + custom Indian recognisers.
+
+Only our own recognisers are registered (no predefined ones: Presidio's email
+recogniser calls tldextract, which may fetch a domain list from the internet).
+spaCy's PERSON guesses are accepted only on lines that don't look like items, amounts
+or businesses, because the small model tags dish and shop names as people.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import threading
+from typing import Any
+
+from presidio_analyzer import (
+    AnalyzerEngine,
+    EntityRecognizer,
+    Pattern,
+    PatternRecognizer,
+    RecognizerRegistry,
+    RecognizerResult,
+)
+from presidio_analyzer.nlp_engine import NlpArtifacts, NlpEngineProvider
+from presidio_analyzer.predefined_recognizers import SpacyRecognizer
+
+from backend.core.pipeline import pii_patterns as P
+from backend.core.pipeline.mask import Span
+
+logging.getLogger("presidio-analyzer").setLevel(logging.ERROR)
+
+SPACY_MODEL = "en_core_web_sm"
+
+ENTITY_TO_KIND = {
+    "PERSON": "NAME",
+    "IN_PHONE": "PHONE",
+    "EMAIL_ADDRESS": "EMAIL",
+    "IN_UPI": "UPI",
+    "IN_PAN": "PAN",
+    "IN_AADHAAR": "AADHAAR",
+    "CREDIT_CARD": "CARD",
+    "IN_ADDRESS": "ADDRESS",
+}
+
+NAME_WORD = r"[A-Z][A-Za-z.'\-]+"
+PERSON_LABELS = (
+    r"customer(?:\s+name)?|delivered\s+to|deliver(?:ing)?\s+to|attn|attention|contact(?:\s+person)?"
+    r"|name|ordered\s+by|recipient|ship\s+to|consignee|guest|dear|hi"
+)
+LABELED_NAME = re.compile(
+    rf"(?i:\b(?:{PERSON_LABELS}))\s*[:\-]?\s*(?P<name>{NAME_WORD}(?:[ \t]+{NAME_WORD}){{0,3}})"
+)
+ADDRESS_LABEL = re.compile(r"(?i)\b(?:delivery\s+)?address\s*[:\-]\s*(?P<addr>.+)$", re.M)
+BUSINESS_WORDS = re.compile(
+    r"(?i)\b(?:gstin|pvt|ltd|llp|limited|enterprises?|traders?|& ?co|company|store|stores|mart"
+    r"|kitchen|restaurant|cafe|hotel|services|solutions|agencies|supplies|depot|house|hub|corner"
+    r"|express|junction|bakery|clinic|studio|sold\s+by|from|seller|billed\s+to|bill\s+to|to:|for)\b"
+)
+AMOUNT = re.compile(r"\d[\d,]*\.\d{2}\b")
+NOT_NAMES = {"Order", "Invoice", "Total", "Tax", "Date", "Bill", "Item", "Qty", "Amount", "Paid"}
+
+
+class _ValidatedPattern(PatternRecognizer):
+    def __init__(self, entity: str, regex: re.Pattern[str], check: Any = None, score: float = 0.9):
+        super().__init__(
+            supported_entity=entity,
+            patterns=[Pattern(entity.lower(), regex.pattern, score)],
+            name=f"{entity}_pattern",
+            supported_language="en",
+        )
+        self._check = check
+
+    def validate_result(self, pattern_text: str) -> bool | None:
+        if self._check is None:
+            return None
+        return bool(self._check(pattern_text))
+
+
+class _LabeledNameRecognizer(EntityRecognizer):
+    """High-precision names: the words right after 'Customer:', 'Delivered to:', 'Attn' ..."""
+
+    def __init__(self) -> None:
+        super().__init__(supported_entities=["PERSON"], name="LabeledName", supported_language="en")
+
+    def load(self) -> None:
+        pass
+
+    def analyze(
+        self, text: str, entities: list[str], nlp_artifacts: NlpArtifacts | None = None
+    ) -> list[RecognizerResult]:
+        out = []
+        for m in LABELED_NAME.finditer(text):
+            name = m.group("name")
+            words = name.split()
+            while words and words[-1] in NOT_NAMES:
+                words.pop()
+            if not words or BUSINESS_WORDS.search(" ".join(words)):
+                continue
+            start = m.start("name")
+            end = (
+                start + len(" ".join(words))
+                if len(words) == len(name.split())
+                else start + name.index(words[-1]) + len(words[-1])
+            )
+            out.append(RecognizerResult("PERSON", start, end, 0.95))
+        return out
+
+
+class _AddressRecognizer(EntityRecognizer):
+    """Indian street addresses: 'Address: ...' lines, and comma-separated runs that
+    end in a PIN code."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            supported_entities=["IN_ADDRESS"], name="IndianAddress", supported_language="en"
+        )
+
+    def load(self) -> None:
+        pass
+
+    def analyze(
+        self, text: str, entities: list[str], nlp_artifacts: NlpArtifacts | None = None
+    ) -> list[RecognizerResult]:
+        out = []
+        for m in ADDRESS_LABEL.finditer(text):
+            out.append(RecognizerResult("IN_ADDRESS", m.start("addr"), m.end("addr"), 0.9))
+        for pin in P.PIN_CODE.finditer(text):
+            line_start = text.rfind("\n", 0, pin.start()) + 1
+            # The address starts after the last label/separator on this line.
+            seg_start = line_start
+            for sep in re.finditer(r"(?:[|:]|\s{3,})", text[line_start : pin.start()]):
+                seg_start = line_start + sep.end()
+            segment = text[seg_start : pin.end()]
+            if segment.count(",") >= 2 or re.search(
+                r"(?i)\b(?:flat|house|road|rd|street|nagar|sector|block|lane|floor|apartment|colony)\b",
+                segment,
+            ):
+                start = seg_start + (len(segment) - len(segment.lstrip()))
+                out.append(RecognizerResult("IN_ADDRESS", start, pin.end(), 0.85))
+        return out
+
+
+HEADER_LINES = 3
+
+
+def _person_line_ok(text: str, start: int, end: int) -> bool:
+    """Accept a spaCy PERSON guess only where a customer's name could plausibly be:
+    not an item/amount line, not a business line, not the seller's block (the bill's
+    header, or right next to a GSTIN line)."""
+    lines = text.split("\n")
+    line_no = text.count("\n", 0, start)
+    line = lines[line_no]
+    words = text[start:end].split()
+    if not 2 <= len(words) <= 4 or any(not re.fullmatch(NAME_WORD, w) for w in words):
+        return False
+    if AMOUNT.search(line) or BUSINESS_WORDS.search(line) or re.search(r"\d+\s*x\s", line):
+        return False
+    non_empty_before = sum(1 for ln in lines[:line_no] if ln.strip())
+    if non_empty_before < HEADER_LINES:
+        return False
+    neighbours = lines[max(0, line_no - 1) : line_no + 3]
+    return not any(re.search(r"(?i)\bGSTIN\b", ln) for ln in neighbours)
+
+
+class PresidioDetector:
+    def __init__(self) -> None:
+        provider = NlpEngineProvider(
+            nlp_configuration={
+                "nlp_engine_name": "spacy",
+                "models": [{"lang_code": "en", "model_name": SPACY_MODEL}],
+            }
+        )
+        registry = RecognizerRegistry(supported_languages=["en"])
+        for rec in (
+            _ValidatedPattern("EMAIL_ADDRESS", P.EMAIL, score=0.95),
+            _ValidatedPattern("IN_UPI", P.UPI, score=0.9),
+            _ValidatedPattern("IN_PHONE", P.PHONE, score=0.85),
+            _ValidatedPattern("IN_PAN", P.PAN, score=0.9),
+            _ValidatedPattern("IN_AADHAAR", P.AADHAAR, P.verhoeff_ok, score=0.9),
+            _ValidatedPattern("CREDIT_CARD", P.CARD, P.luhn_ok, score=0.9),
+            _LabeledNameRecognizer(),
+            _AddressRecognizer(),
+            SpacyRecognizer(supported_entities=["PERSON"]),
+        ):
+            registry.add_recognizer(rec)
+        self._engine = AnalyzerEngine(
+            nlp_engine=provider.create_engine(), registry=registry, supported_languages=["en"]
+        )
+        self._lock = threading.Lock()
+
+    def detect(self, text: str) -> list[Span]:
+        if not text.strip():
+            return []
+        with self._lock:
+            results = self._engine.analyze(text=text, language="en", entities=list(ENTITY_TO_KIND))
+        spans = []
+        for r in results:
+            if r.entity_type == "PERSON":
+                source = (r.recognition_metadata or {}).get("recognizer_name", "")
+                if source == "SpacyRecognizer" and not _person_line_ok(text, r.start, r.end):
+                    continue
+            # A UPI match that is really an email's prefix is handled by overlap resolution.
+            spans.append(Span(ENTITY_TO_KIND[r.entity_type], r.start, r.end, float(r.score)))
+        return spans
+
+
+_detector: PresidioDetector | None = None
+_detector_lock = threading.Lock()
+
+
+def get_detector() -> PresidioDetector:
+    global _detector
+    with _detector_lock:
+        if _detector is None:
+            _detector = PresidioDetector()
+        return _detector

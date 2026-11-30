@@ -86,6 +86,10 @@ class Settings(BaseSettings):
         return f"sqlite:///{self.db_path}"
 
     @property
+    def key_file(self) -> Path:
+        return self.findoc_data_dir / "vault.key"
+
+    @property
     def files_dir(self) -> Path:
         return self.findoc_data_dir / "files"
 

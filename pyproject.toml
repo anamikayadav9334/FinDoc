@@ -20,6 +20,9 @@ dependencies = [
     "opencv-python-headless==4.10.0.84",
     "pillow-heif==0.21.0",
     "numpy==2.2.1",
+    "presidio-analyzer==2.2.355",
+    "cryptography==44.0.0",
+    "en-core-web-sm",
 ]
 
 [project.scripts]
@@ -71,3 +74,6 @@ testpaths = ["backend/tests", "evals/tests"]
 # RapidOCR depends on opencv-python, which needs GUI libraries (libGL) missing in
 # slim Docker images. Use the headless build, which provides the same `cv2` module.
 override-dependencies = ["opencv-python; sys_platform == 'never'"]
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }

@@ -62,7 +62,7 @@ def read_file(path: Path, cfg: ReadConfig) -> list[PageRead]:
     return [read_image(data, kind, cfg)]
 
 
-def run(set_name: str, smoke: bool) -> dict[str, Any]:
+def run(set_name: str, smoke: bool, render: str | None = None) -> dict[str, Any]:
     root = SETS[set_name]
     manifest = json.loads((root / "manifest.json").read_text())
     models = ROOT / "models"
@@ -75,7 +75,7 @@ def run(set_name: str, smoke: bool) -> dict[str, Any]:
     by_key: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     misses: list[str] = []
     for entry in manifest["bills"]:
-        if smoke and not entry.get("smoke"):
+        if (smoke and not entry.get("smoke")) or (render and entry["render"] != render):
             continue
         label = json.loads((root / entry["label"]).read_text())
         t = time.perf_counter()
@@ -122,8 +122,9 @@ def main() -> None:
     )
     parser.add_argument("set", choices=sorted(SETS))
     parser.add_argument("--smoke", action="store_true", help="only the 40-bill smoke subset")
+    parser.add_argument("--render", choices=["pdf_text", "pdf_image", "photo"])
     args = parser.parse_args()
-    print(json.dumps(run(args.set, args.smoke), indent=2))
+    print(json.dumps(run(args.set, args.smoke, args.render), indent=2))
 
 
 if __name__ == "__main__":

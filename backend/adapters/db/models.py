@@ -23,6 +23,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
+from backend.adapters.crypto import EncryptedText
+
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
@@ -122,8 +124,8 @@ class Job(Base):
 class Page(Base):
     """Text and OCR result per page.
 
-    `text` and `lines_json` are the raw reading and may contain personal details, like
-    the original file; they are deleted with it. Only `masked_text` (M4) may ever be
+    `text` and `lines_json` are the raw reading and contain personal details, so they are
+    stored encrypted and deleted with the original file. Only `masked_text` may ever be
     sent to an AI model.
     """
 
@@ -137,8 +139,8 @@ class Page(Base):
     page_no: Mapped[int] = mapped_column(Integer, nullable=False)
     text_source: Mapped[str] = mapped_column(String(16), nullable=False)  # pdf_text | ocr
     engine: Mapped[str] = mapped_column(String(32), nullable=False)
-    text: Mapped[str] = mapped_column(Text, nullable=False)
-    lines_json: Mapped[str] = mapped_column(Text, nullable=False)
+    text: Mapped[str] = mapped_column(EncryptedText(), nullable=False)
+    lines_json: Mapped[str] = mapped_column(EncryptedText(), nullable=False)
     ocr_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     hard_scan: Mapped[bool] = mapped_column(Boolean, nullable=False)
     width: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -146,4 +148,22 @@ class Page(Base):
     prep_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     image_key: Mapped[str] = mapped_column(String(128), nullable=False)
     masked_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
+
+
+class PiiVault(Base):
+    """Real values behind placeholders like [PHONE_1]. Never in prompts or logs."""
+
+    __tablename__ = "pii_vault"
+    __table_args__ = (
+        UniqueConstraint("document_id", "placeholder", name="uq_pii_vault_doc_placeholder"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    placeholder: Mapped[str] = mapped_column(String(32), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    value: Mapped[str] = mapped_column(EncryptedText(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)

@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 
 from backend import __version__
+from backend.adapters import crypto
 from backend.adapters.db.engine import (
     make_engine,
     make_sessionmaker,
@@ -51,6 +52,7 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ensure_data_dirs(base_settings)
+        crypto.configure(crypto.load_or_create_key(base_settings.key_file))
         run_migrations(base_settings.db_url)
         engine = make_engine(base_settings.db_url)
         sessions = make_sessionmaker(engine)
