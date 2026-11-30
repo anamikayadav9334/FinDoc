@@ -387,3 +387,7 @@ a:hover {
   font-weight: 500;
   word-break: break-all;
 }
+
+.text-warning {
+  color: var(--warning-text);
+}

@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     job_max_attempts: int = Field(default=3, ge=1)
     intake_timeout_s: float = Field(default=30, gt=0)
 
+    ocr_timeout_s: float = Field(default=60, gt=0)  # per page
+    ocr_hard_scan_confidence: float = Field(default=0.80, ge=0, le=1)
+    render_dpi: int = Field(default=200, ge=72, le=400)
+    ocr_models_dir: Path = Path("./models")
+    ocr_model_download: bool = True
+
     @property
     def listen_host(self) -> str:
         return "0.0.0.0" if self.findoc_in_container else self.findoc_bind

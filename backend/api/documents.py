@@ -11,10 +11,11 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
+from sqlalchemy import delete as sa_delete
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.adapters.db.models import AuditLog, Document, Job
+from backend.adapters.db.models import AuditLog, Document, Job, Page
 from backend.adapters.storage.local import FileStorage, file_key
 from backend.config import Mode, Settings
 from backend.core.pipeline.intake import EXTENSION, MIME, SNIFF_BYTES, sniff
@@ -24,6 +25,27 @@ from backend.worker.runner import JobStatus
 router = APIRouter(prefix="/api")
 
 CHUNK = 1 << 20
+
+
+class ReadSummary(BaseModel):
+    pages_read: int
+    text_source: str  # pdf_text | ocr | mixed
+    ocr_confidence: float | None
+    hard_scan: bool
+
+
+class PageOut(BaseModel):
+    page_no: int
+    text_source: str
+    engine: str
+    ocr_confidence: float | None
+    hard_scan: bool
+    width: int
+    height: int
+    text: str
+    lines: list[dict[str, Any]]
+    prep: dict[str, Any]
+    has_image: bool
 
 
 class DocumentOut(BaseModel):
@@ -39,6 +61,7 @@ class DocumentOut(BaseModel):
     source: str
     duplicate_of: int | None
     created_at: datetime
+    read: ReadSummary | None = None
 
 
 class Rejected(BaseModel):
@@ -71,7 +94,20 @@ def _storage(request: Request) -> FileStorage:
     return storage
 
 
-def _out(doc: Document, job: Job | None) -> DocumentOut:
+def _summary(pages: list[Page]) -> ReadSummary | None:
+    if not pages:
+        return None
+    sources = {p.text_source for p in pages}
+    confs = [p.ocr_confidence for p in pages if p.ocr_confidence is not None]
+    return ReadSummary(
+        pages_read=len(pages),
+        text_source=sources.pop() if len(sources) == 1 else "mixed",
+        ocr_confidence=round(min(confs), 3) if confs else None,
+        hard_scan=any(p.hard_scan for p in pages),
+    )
+
+
+def _out(doc: Document, job: Job | None, pages: list[Page] | None = None) -> DocumentOut:
     return DocumentOut(
         id=doc.id,
         filename=doc.filename,
@@ -85,7 +121,16 @@ def _out(doc: Document, job: Job | None) -> DocumentOut:
         source=doc.source,
         duplicate_of=doc.duplicate_of,
         created_at=doc.created_at,
+        read=_summary(pages or []),
     )
+
+
+def _pages_by_doc(s: Session, doc_ids: list[int]) -> dict[int, list[Page]]:
+    out: dict[int, list[Page]] = {}
+    if doc_ids:
+        for p in s.scalars(select(Page).where(Page.document_id.in_(doc_ids))):
+            out.setdefault(p.document_id, []).append(p)
+    return out
 
 
 def _audit(s: Session, action: str, target: str, details: dict[str, Any]) -> None:
@@ -145,7 +190,8 @@ def list_documents(request: Request, limit: int = 200) -> list[DocumentOut]:
             .order_by(Document.id.desc())
             .limit(limit)
         ).all()
-        return [_out(d, j) for d, j in rows]
+        pages = _pages_by_doc(s, [d.id for d, _ in rows])
+        return [_out(d, j, pages.get(d.id)) for d, j in rows]
 
 
 @router.get("/documents/{doc_id}")
@@ -158,7 +204,48 @@ def get_document(request: Request, doc_id: int) -> DocumentOut:
         ).first()
         if row is None:
             raise HTTPException(404, "Bill not found.")
-        return _out(*row)
+        doc, job = row
+        return _out(doc, job, _pages_by_doc(s, [doc_id]).get(doc_id))
+
+
+@router.get("/documents/{doc_id}/pages")
+def get_pages(request: Request, doc_id: int) -> list[PageOut]:
+    """Raw reading of each page (stays on this computer; used by the review screen)."""
+    with request.app.state.sessions() as s:
+        if s.get(Document, doc_id) is None:
+            raise HTTPException(404, "Bill not found.")
+        pages = s.scalars(select(Page).where(Page.document_id == doc_id).order_by(Page.page_no))
+        return [
+            PageOut(
+                page_no=p.page_no,
+                text_source=p.text_source,
+                engine=p.engine,
+                ocr_confidence=p.ocr_confidence,
+                hard_scan=p.hard_scan,
+                width=p.width,
+                height=p.height,
+                text=p.text,
+                lines=json.loads(p.lines_json),
+                prep=json.loads(p.prep_json),
+                has_image=bool(p.image_key),
+            )
+            for p in pages
+        ]
+
+
+@router.get("/documents/{doc_id}/pages/{page_no}/image")
+def get_page_image(request: Request, doc_id: int, page_no: int) -> Response:
+    with request.app.state.sessions() as s:
+        page = s.scalar(select(Page).where(Page.document_id == doc_id, Page.page_no == page_no))
+        if page is None or not page.image_key:
+            raise HTTPException(404, "Page image not found.")
+        key = page.image_key
+    storage = _storage(request)
+    if not storage.exists(key):
+        raise HTTPException(404, "Page image not found.")
+    return Response(
+        storage.get(key), media_type="image/jpeg", headers={"Cache-Control": "no-store"}
+    )
 
 
 @router.post("/documents")
@@ -265,16 +352,19 @@ def delete_document(request: Request, doc_id: int) -> Response:
         doc = s.get(Document, doc_id)
         if doc is None:
             raise HTTPException(404, "Bill not found.")
-        key = document_file_key(doc)
+        keys = [document_file_key(doc)]
+        keys += [p.image_key for p in s.scalars(select(Page).where(Page.document_id == doc_id))
+                 if p.image_key]  # fmt: skip
         sha = doc.sha256
-        job = s.scalar(select(Job).where(Job.document_id == doc_id))
-        if job is not None:
-            s.delete(job)
-        s.delete(doc)
+        # Children first, explicitly (no ORM relationships to order them).
+        s.execute(sa_delete(Page).where(Page.document_id == doc_id))
+        s.execute(sa_delete(Job).where(Job.document_id == doc_id))
+        s.execute(sa_delete(Document).where(Document.id == doc_id))
         _audit(s, "delete", f"document:{doc_id}", {})
         s.flush()
         others = s.scalar(select(func.count()).select_from(Document).where(Document.sha256 == sha))
         s.commit()
     if not others:
-        storage.delete(key)
+        for key in keys:
+            storage.delete(key)
     return Response(status_code=204)

@@ -16,9 +16,17 @@ from typing import Any
 
 _CTX: Any = mp.get_context("spawn" if sys.platform == "win32" else "forkserver")
 if sys.platform != "win32":
-    _CTX.set_forkserver_preload(["pypdfium2", "PIL.Image", "backend.core.pipeline.intake"])
+    _CTX.set_forkserver_preload(
+        [
+            "pypdfium2",
+            "PIL.Image",
+            "cv2",
+            "backend.core.pipeline.intake",
+            "backend.worker.read_task",
+        ]
+    )
 
-MEMORY_LIMIT_BYTES = 1 << 30  # 1 GB per child, where the OS supports it
+MEMORY_LIMIT_BYTES = 3 << 30  # 3 GB address space per child (OCR models), where supported
 RECYCLE_AFTER = 50
 START_TIMEOUT_S = 60.0
 

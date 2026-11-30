@@ -3,6 +3,7 @@ import type { DocStatus } from "../api";
 const PILLS: Record<DocStatus, { label: string; tone: "success" | "warning" | "neutral" }> = {
   queued: { label: "Queued", tone: "neutral" },
   checking_file: { label: "Checking file", tone: "neutral" },
+  reading: { label: "Reading", tone: "neutral" },
   received: { label: "Received", tone: "success" },
   rejected: { label: "Rejected", tone: "warning" },
   duplicate_file: { label: "Duplicate", tone: "neutral" },

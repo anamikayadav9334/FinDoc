@@ -15,6 +15,11 @@ dependencies = [
     "pillow==11.0.0",
     "pypdfium2==4.30.0",
     "python-multipart==0.0.20",
+    "rapidocr-onnxruntime==1.4.4",
+    "onnxruntime==1.20.1",
+    "opencv-python-headless==4.10.0.84",
+    "pillow-heif==0.21.0",
+    "numpy==2.2.1",
 ]
 
 [project.scripts]
@@ -27,7 +32,6 @@ dev = [
     "ruff==0.8.6",
     "mypy==1.14.1",
     "reportlab==4.2.5",
-    "numpy==2.2.1",
 ]
 
 [build-system]
@@ -53,7 +57,7 @@ exclude = ["backend/tests/"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pypdfium2.*"]
+module = ["pypdfium2.*", "rapidocr_onnxruntime.*", "pillow_heif.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -62,3 +66,8 @@ testpaths = ["backend/tests", "evals/tests"]
 [tool.ruff.lint.per-file-ignores]
 # Data tables and layout calls read better on one line.
 "evals/generator/*.py" = ["E501"]
+
+[tool.uv]
+# RapidOCR depends on opencv-python, which needs GUI libraries (libGL) missing in
+# slim Docker images. Use the headless build, which provides the same `cv2` module.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]

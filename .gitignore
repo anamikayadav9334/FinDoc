@@ -13,3 +13,5 @@ evals/golden/real-masked/
 # Rebuilt deterministically by: uv run python -m evals.generator golden
 evals/golden/synthetic/
 *.tsbuildinfo
+# OCR model files, downloaded on first use
+models/

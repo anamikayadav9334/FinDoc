@@ -9,7 +9,17 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, Dialect, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Dialect,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -107,3 +117,33 @@ class Job(Base):
     updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime(), default=utcnow, onupdate=utcnow, nullable=False
     )
+
+
+class Page(Base):
+    """Text and OCR result per page.
+
+    `text` and `lines_json` are the raw reading and may contain personal details, like
+    the original file; they are deleted with it. Only `masked_text` (M4) may ever be
+    sent to an AI model.
+    """
+
+    __tablename__ = "pages"
+    __table_args__ = (UniqueConstraint("document_id", "page_no", name="uq_pages_doc_page"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    page_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    text_source: Mapped[str] = mapped_column(String(16), nullable=False)  # pdf_text | ocr
+    engine: Mapped[str] = mapped_column(String(32), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    lines_json: Mapped[str] = mapped_column(Text, nullable=False)
+    ocr_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    hard_scan: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    prep_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    image_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    masked_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)

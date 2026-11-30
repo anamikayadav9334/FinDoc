@@ -14,4 +14,8 @@ FinDoc runs on your computer. It sends nothing home: no telemetry, no accounts.
 
 Real bills are never sent to a free-tier AI key; the app refuses before sending.
 
+**One-time model download (native install only):** on first use FinDoc downloads an English OCR model (about 9 MB) from Hugging Face and GitHub, pinned and checksum-verified. No bill data is sent. The Docker image already contains it. Set `OCR_MODEL_DOWNLOAD=false` to skip it.
+
+**Raw readings:** the text read from each page is stored in `findoc.db` next to the original file and is deleted with it. Only masked text is ever sent to an AI model.
+
 API keys live only in `.env` or a key file readable only by you, never in the database, logs or Git.

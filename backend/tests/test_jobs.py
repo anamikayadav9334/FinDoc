@@ -208,7 +208,8 @@ def test_exact_repeat_is_duplicate_file(client: TestClient) -> None:
     assert docs["first.pdf"]["status"] == "received"
     assert docs["again.pdf"]["status"] == "duplicate_file"
     assert docs["again.pdf"]["duplicate_of"] == docs["first.pdf"]["id"]
-    assert len(list(client.app.state.storage.root.iterdir())) == 1  # type: ignore[attr-defined]
+    root = client.app.state.storage.root  # type: ignore[attr-defined]
+    assert len(list(root.glob("*.pdf"))) == 1  # stored once
 
 
 def test_failures_retry_with_backoff_then_fail(

@@ -18,6 +18,7 @@ export async function fetchStatus(): Promise<AppStatus> {
 export type DocStatus =
   | "queued"
   | "checking_file"
+  | "reading"
   | "received"
   | "rejected"
   | "duplicate_file"
@@ -38,6 +39,14 @@ export type DocumentOut = {
   source: "upload" | "sample";
   duplicate_of: number | null;
   created_at: string;
+  read: ReadSummary | null;
+};
+
+export type ReadSummary = {
+  pages_read: number;
+  text_source: "pdf_text" | "ocr" | "mixed";
+  ocr_confidence: number | null;
+  hard_scan: boolean;
 };
 
 export type SampleOut = { id: string; filename: string; doc_type: string; render: string };

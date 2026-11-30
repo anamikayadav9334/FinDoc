@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
+  type ReadSummary,
   TERMINAL,
   deleteDocument,
   listDocuments,
@@ -144,6 +145,14 @@ function DropZone({ onQueued }: { onQueued: () => void }) {
   );
 }
 
+function readLabel(r: ReadSummary | null): string | null {
+  if (!r) return null;
+  if (r.hard_scan) return "Photo unclear, please check or retake";
+  if (r.text_source === "pdf_text") return "Text read exactly from the PDF";
+  const pct = r.ocr_confidence === null ? "" : ` · ${Math.round(r.ocr_confidence * 100)}% confidence`;
+  return `Read from image${pct}`;
+}
+
 function sizeLabel(bytes: number) {
   return bytes < 1_048_576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1_048_576).toFixed(1)} MB`;
 }
@@ -179,6 +188,9 @@ function StatusTable({ docs, onDelete }: { docs: DocumentOut[]; onDelete: (id: n
                 <td>
                   <div className="filename">{d.filename}</div>
                   {d.status_reason && <div className="muted small">{d.status_reason}</div>}
+                  {readLabel(d.read) && (
+                    <div className={`small ${d.read?.hard_scan ? "text-warning" : "muted"}`}>{readLabel(d.read)}</div>
+                  )}
                 </td>
                 <td>{d.source === "sample" ? "Sample" : "Upload"}</td>
                 <td className="nowrap">

@@ -21,6 +21,10 @@ COPY prompts/ prompts/
 COPY samples/ samples/
 RUN uv sync --frozen --no-dev
 COPY --from=web /web/dist frontend/dist
+# Pinned, checksum-verified OCR models, so the container never downloads at runtime.
+ENV OCR_MODELS_DIR=/app/models OCR_MODEL_DOWNLOAD=false
+RUN python -c "from pathlib import Path; from backend.adapters.ocr.models import ensure_models; \
+    assert ensure_models(Path('/app/models')), 'OCR model download failed'"
 RUN useradd --create-home --uid 1000 findoc && mkdir -p /data && chown findoc /data
 USER findoc
 EXPOSE 8000
