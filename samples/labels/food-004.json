@@ -1,0 +1,88 @@
+{
+  "id": "food-004",
+  "file": "files/food-004.pdf",
+  "sha256": "ec1097df274d3912820fdaccc8a9b7e027d32793fea7ef1b39be8e01d89d45a1",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "tastygo",
+  "render": "pdf_image",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "TastyGo",
+    "restaurant_name": "Kebab Story",
+    "restaurant_gstin": "24WTWPK8466H3ZA",
+    "order_id": "TG8872283021",
+    "bill_date": "2026-10-07",
+    "items": [
+      {
+        "description": "Fish Curry Meal",
+        "quantity": "1",
+        "unit_price": 31000,
+        "amount": 31000,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Chicken Tikka",
+        "quantity": "1",
+        "unit_price": 26000,
+        "amount": 26000,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Masala Chai",
+        "quantity": "1",
+        "unit_price": 5500,
+        "amount": 5500,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Classic Veg Burger",
+        "quantity": "1",
+        "unit_price": 16900,
+        "amount": 16900,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 79400,
+    "packaging_fee": 1200,
+    "delivery_fee": 3700,
+    "delivery_fee_gst": 666,
+    "platform_fee": 800,
+    "platform_fee_gst": 0,
+    "platform_fee_inclusive": true,
+    "extra_charges": [],
+    "food_gst": 4030,
+    "food_gst_rate": "5",
+    "discount": 7500,
+    "coupon_code": "FEAST20",
+    "total": 89796
+  },
+  "errors": [
+    "missing_discount"
+  ],
+  "duplicate_of": null,
+  "expected_checks": {
+    "food_gst": "pass",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "pass",
+    "total_math": "fail",
+    "discount_applied": "fail",
+    "extra_charges": "pass",
+    "gstin_format": "pass",
+    "duplicate": "pass"
+  },
+  "pii": {
+    "name": "Ishaan Das",
+    "phone": "+91 86507 80475",
+    "address": "386, Flat 30D, Salt Lake Sector V, Ahmedabad - 380080",
+    "email": "ishaan.das48@example.com"
+  },
+  "smoke": false
+}

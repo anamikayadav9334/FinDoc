@@ -1,0 +1,80 @@
+{
+  "id": "food-005",
+  "file": "files/food-005.pdf",
+  "sha256": "96078d0f7ad800bab7da19237e58707529ce6d18709d6661b3725b5996244ee7",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "tastygo",
+  "render": "pdf_text",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "TastyGo",
+    "restaurant_name": "Wok Co.",
+    "restaurant_gstin": "24YHSFW7454K2ZA",
+    "order_id": "TG8647516269",
+    "bill_date": "2026-10-09",
+    "items": [
+      {
+        "description": "Chole Bhature",
+        "quantity": "1",
+        "unit_price": 19900,
+        "amount": 19900,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Margherita Pizza",
+        "quantity": "1",
+        "unit_price": 39500,
+        "amount": 39500,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Idli Vada Combo",
+        "quantity": "1",
+        "unit_price": 8900,
+        "amount": 8900,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 68300,
+    "packaging_fee": 0,
+    "delivery_fee": 4800,
+    "delivery_fee_gst": 864,
+    "platform_fee": 800,
+    "platform_fee_gst": 122,
+    "platform_fee_inclusive": true,
+    "extra_charges": [],
+    "food_gst": 3416,
+    "food_gst_rate": "5",
+    "discount": 0,
+    "coupon_code": null,
+    "total": 78302
+  },
+  "errors": [
+    "gst_twice"
+  ],
+  "duplicate_of": null,
+  "expected_checks": {
+    "food_gst": "pass",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "fail",
+    "total_math": "pass",
+    "discount_applied": "pass",
+    "extra_charges": "pass",
+    "gstin_format": "pass",
+    "duplicate": "pass"
+  },
+  "pii": {
+    "name": "Ishaan Das",
+    "phone": "+91 86507 80475",
+    "address": "386, Flat 30D, Salt Lake Sector V, Ahmedabad - 380080",
+    "email": "ishaan.das48@example.com"
+  },
+  "smoke": false
+}

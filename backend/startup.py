@@ -1,0 +1,80 @@
+"""Checks run on every launch (spec section 7). Each returns pass/warn/fail with a reason."""
+
+from __future__ import annotations
+
+import shutil
+import uuid
+from dataclasses import asdict, dataclass
+from typing import Literal
+
+from sqlalchemy import Engine
+
+from backend.adapters.db.engine import migrations_current
+from backend.config import LOCALHOST, AuthMode, Settings
+
+Result = Literal["pass", "warn", "fail"]
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    name: str
+    result: Result
+    message: str
+
+    def as_dict(self) -> dict[str, str]:
+        return asdict(self)
+
+
+class UnsafeBindError(RuntimeError):
+    pass
+
+
+def ensure_data_dirs(settings: Settings) -> None:
+    settings.findoc_data_dir.mkdir(parents=True, exist_ok=True)
+    for sub in settings.data_subdirs():
+        sub.mkdir(parents=True, exist_ok=True)
+
+
+def check_bind(settings: Settings) -> CheckResult:
+    if settings.findoc_bind == LOCALHOST:
+        return CheckResult("bind", "pass", f"Listening on {LOCALHOST} only.")
+    if settings.findoc_auth != AuthMode.ON:
+        raise UnsafeBindError(
+            f"FINDOC_BIND={settings.findoc_bind} exposes FinDoc to your network. "
+            "Set FINDOC_AUTH=on first, or keep FINDOC_BIND=127.0.0.1."
+        )
+    return CheckResult("bind", "warn", f"LAN access on ({settings.findoc_bind}); login required.")
+
+
+def check_data_dir_writable(settings: Settings) -> CheckResult:
+    probe = settings.findoc_data_dir / f".write-test-{uuid.uuid4().hex}"
+    try:
+        probe.write_text("ok")
+        probe.unlink()
+    except OSError as exc:
+        return CheckResult("data_dir", "fail", f"Data folder is not writable: {exc.strerror}")
+    return CheckResult("data_dir", "pass", "Data folder is writable.")
+
+
+def check_disk_space(settings: Settings) -> CheckResult:
+    free_mb = shutil.disk_usage(settings.findoc_data_dir).free // (1024 * 1024)
+    if free_mb < settings.min_free_disk_mb:
+        return CheckResult(
+            "disk", "warn", f"Only {free_mb} MB free. Uploads pause below 1 GB; free some space."
+        )
+    return CheckResult("disk", "pass", f"{free_mb} MB free.")
+
+
+def check_migrations(engine: Engine, settings: Settings) -> CheckResult:
+    if migrations_current(engine, settings.db_url):
+        return CheckResult("migrations", "pass", "Database is up to date.")
+    return CheckResult("migrations", "fail", "Database migrations are not up to date.")
+
+
+def run_startup_checks(engine: Engine, settings: Settings) -> list[CheckResult]:
+    return [
+        check_bind(settings),
+        check_data_dir_writable(settings),
+        check_disk_space(settings),
+        check_migrations(engine, settings),
+    ]

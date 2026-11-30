@@ -1,0 +1,88 @@
+{
+  "id": "food-002",
+  "file": "files/food-002.jpg",
+  "sha256": "20b98667e97ca0f32761155bfea938e63b77c98ef8c9819c31b225d9c7eb95ce",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "tastygo",
+  "render": "photo",
+  "render_params": {
+    "dpi": 110,
+    "crumple_px": 1.75,
+    "tilt_deg": 3.66,
+    "shadow": 0.16,
+    "brightness": 0.88,
+    "blur": 0.3,
+    "noise": 8.27,
+    "jpeg_quality": 82
+  },
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "TastyGo",
+    "restaurant_name": "Burger Adda",
+    "restaurant_gstin": "32ONPPB1874L2ZF",
+    "order_id": "TG7840892744",
+    "bill_date": "2026-08-19",
+    "items": [
+      {
+        "description": "Fresh Lime Soda",
+        "quantity": "3",
+        "unit_price": 9000,
+        "amount": 27000,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Rajma Chawal Bowl",
+        "quantity": "1",
+        "unit_price": 22900,
+        "amount": 22900,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Masala Chai",
+        "quantity": "2",
+        "unit_price": 5900,
+        "amount": 11800,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 61700,
+    "packaging_fee": 2000,
+    "delivery_fee": 0,
+    "delivery_fee_gst": 0,
+    "platform_fee": 800,
+    "platform_fee_gst": 0,
+    "platform_fee_inclusive": true,
+    "extra_charges": [],
+    "food_gst": 3186,
+    "food_gst_rate": "5",
+    "discount": 0,
+    "coupon_code": null,
+    "total": 67686
+  },
+  "errors": [],
+  "duplicate_of": null,
+  "expected_checks": {
+    "food_gst": "pass",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "pass",
+    "total_math": "pass",
+    "discount_applied": "pass",
+    "extra_charges": "pass",
+    "gstin_format": "pass",
+    "duplicate": "pass"
+  },
+  "pii": {
+    "name": "Ananya Singh",
+    "phone": "+91 64435 50927",
+    "address": "257, Flat 27D, Koramangala 5th Block, Kochi - 682005",
+    "upi": "ananya366@okfakebank",
+    "email": "ananya.singh35@example.com"
+  },
+  "smoke": false
+}

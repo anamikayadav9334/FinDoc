@@ -1,0 +1,94 @@
+{
+  "id": "food-010",
+  "file": "files/food-010.jpg",
+  "sha256": "73a82929034a0764144c376c94d38a974f8ff5f50b9112e42854d0edc155e882",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "quickbite",
+  "render": "photo",
+  "render_params": {
+    "dpi": 125,
+    "crumple_px": 1.97,
+    "tilt_deg": 6.8,
+    "shadow": 0.39,
+    "brightness": 0.69,
+    "blur": 1.22,
+    "noise": 8.78,
+    "jpeg_quality": 85
+  },
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "QuickBite",
+    "restaurant_name": "Biryani Adda",
+    "restaurant_gstin": "32IQLPB5515N3ZK",
+    "order_id": "QB9399993457",
+    "bill_date": "2026-10-24",
+    "items": [
+      {
+        "description": "Mutton Rogan Josh",
+        "quantity": "1",
+        "unit_price": 34000,
+        "amount": 34000,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Fish Curry Meal",
+        "quantity": "3",
+        "unit_price": 35900,
+        "amount": 107700,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Paneer Butter Masala",
+        "quantity": "1",
+        "unit_price": 27500,
+        "amount": 27500,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Idli Vada Combo",
+        "quantity": "1",
+        "unit_price": 8900,
+        "amount": 8900,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 178100,
+    "packaging_fee": 0,
+    "delivery_fee": 2700,
+    "delivery_fee_gst": 486,
+    "platform_fee": 600,
+    "platform_fee_gst": 0,
+    "platform_fee_inclusive": true,
+    "extra_charges": [],
+    "food_gst": 8906,
+    "food_gst_rate": "5",
+    "discount": 4000,
+    "coupon_code": "WELCOME100",
+    "total": 186792
+  },
+  "errors": [],
+  "duplicate_of": null,
+  "expected_checks": {
+    "food_gst": "pass",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "pass",
+    "total_math": "pass",
+    "discount_applied": "pass",
+    "extra_charges": "pass",
+    "gstin_format": "pass",
+    "duplicate": "pass"
+  },
+  "pii": {
+    "name": "Ananya Singh",
+    "phone": "+91 64435 50927",
+    "address": "257, Flat 27D, Koramangala 5th Block, Kochi - 682005"
+  },
+  "smoke": false
+}

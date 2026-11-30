@@ -1,0 +1,50 @@
+/* FinDoc design tokens: the ONLY place colours, fonts, radii and spacing are defined.
+   Components reference these variables; never hard-code a colour elsewhere. */
+:root {
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --bg-page: #f6f7f9;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-secondary: #475569;
+
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-tint: #f0fdfa;
+  --on-accent: #ffffff;
+
+  --success-bg: #ccfbf1;
+  --success-text: #115e59;
+  --warning-bg: #fff7ed;
+  --warning-border: #fdba74;
+  --warning-text: #9a3412;
+  --neutral-bg: #f1f5f9;
+  --neutral-text: #334155;
+
+  --banner-real-bg: #134e4a;
+  --banner-real-text: #ecfdf5;
+  --banner-demo-bg: #fef3c7;
+  --banner-demo-text: #92400e;
+
+  --fs-h1: 28px;
+  --fs-h2: 18px;
+  --fs-body: 14px;
+  --fs-body-lg: 15px;
+  --fs-small: 13px;
+  --fs-xs: 12px;
+
+  --radius-card: 14px;
+  --radius-button: 10px;
+  --radius-pill: 999px;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --card-padding: 24px;
+
+  --nav-width: 220px;
+  --touch: 44px;
+  --focus-ring: 0 0 0 3px var(--accent-tint), 0 0 0 5px var(--accent);
+}

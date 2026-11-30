@@ -1,0 +1,70 @@
+{
+  "id": "food-008",
+  "file": "files/food-008.pdf",
+  "sha256": "b9aebe3ef8419e96cfb256b262f22d4196d9f2ac77e5d3c7c384f57dbb6e816a",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "quickbite",
+  "render": "pdf_image",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "QuickBite",
+    "restaurant_name": "Chaat Darbar",
+    "restaurant_gstin": "36RAXFC8188E3Z8",
+    "order_id": "QB6874366186",
+    "bill_date": "2026-10-13",
+    "items": [
+      {
+        "description": "Paneer Butter Masala",
+        "quantity": "1",
+        "unit_price": 27900,
+        "amount": 27900,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Chole Bhature",
+        "quantity": "2",
+        "unit_price": 15500,
+        "amount": 31000,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 58900,
+    "packaging_fee": 1500,
+    "delivery_fee": 4400,
+    "delivery_fee_gst": 792,
+    "platform_fee": 746,
+    "platform_fee_gst": 134,
+    "platform_fee_inclusive": false,
+    "extra_charges": [],
+    "food_gst": 3020,
+    "food_gst_rate": "5",
+    "discount": 0,
+    "coupon_code": null,
+    "total": 69492
+  },
+  "errors": [],
+  "duplicate_of": null,
+  "expected_checks": {
+    "food_gst": "pass",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "pass",
+    "total_math": "pass",
+    "discount_applied": "pass",
+    "extra_charges": "pass",
+    "gstin_format": "pass",
+    "duplicate": "pass"
+  },
+  "pii": {
+    "name": "Saanvi Rao",
+    "phone": "+91 62277 53666",
+    "address": "54, Shop 30A, Marine Drive, Hyderabad - 500083",
+    "upi": "saanvi600@okfakebank"
+  },
+  "smoke": false
+}

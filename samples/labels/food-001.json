@@ -1,0 +1,80 @@
+{
+  "id": "food-001",
+  "file": "files/food-001.pdf",
+  "sha256": "4a8c4c7cb9294ddfae916456be9abf55869daa1e265daf5380d1e62be7874eac",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "tastygo",
+  "render": "pdf_text",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "TastyGo",
+    "restaurant_name": "Wok Hub",
+    "restaurant_gstin": "24LFOFW2449M1ZZ",
+    "order_id": "TG8802524207",
+    "bill_date": "2026-08-10",
+    "items": [
+      {
+        "description": "Veg Hakka Noodles",
+        "quantity": "1",
+        "unit_price": 17500,
+        "amount": 17500,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Butter Naan",
+        "quantity": "2",
+        "unit_price": 4000,
+        "amount": 8000,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Masala Dosa",
+        "quantity": "2",
+        "unit_price": 12500,
+        "amount": 25000,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 50500,
+    "packaging_fee": 1000,
+    "delivery_fee": 0,
+    "delivery_fee_gst": 0,
+    "platform_fee": 1500,
+    "platform_fee_gst": 0,
+    "platform_fee_inclusive": true,
+    "extra_charges": [],
+    "food_gst": 9270,
+    "food_gst_rate": "5",
+    "discount": 7500,
+    "coupon_code": "FLAT60",
+    "total": 54770
+  },
+  "errors": [
+    "wrong_gst_rate"
+  ],
+  "duplicate_of": null,
+  "expected_checks": {
+    "food_gst": "fail",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "pass",
+    "total_math": "pass",
+    "discount_applied": "pass",
+    "extra_charges": "pass",
+    "gstin_format": "pass",
+    "duplicate": "pass"
+  },
+  "pii": {
+    "name": "Ishaan Das",
+    "phone": "+91 86507 80475",
+    "address": "386, Flat 30D, Salt Lake Sector V, Ahmedabad - 380080",
+    "email": "ishaan.das48@example.com"
+  },
+  "smoke": false
+}

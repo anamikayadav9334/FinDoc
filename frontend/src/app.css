@@ -1,0 +1,225 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  color: var(--text);
+  background: var(--bg-page);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  margin: 0;
+}
+h2 {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+a:hover {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-button);
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.skip-link:focus {
+  left: var(--space-2);
+  top: var(--space-2);
+  background: var(--surface);
+  padding: var(--space-1) var(--space-2);
+  z-index: 10;
+}
+
+/* ---- Mode banner ---- */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: 10px var(--space-3);
+  font-size: var(--fs-small);
+}
+.banner--demo {
+  background: var(--banner-demo-bg);
+  color: var(--banner-demo-text);
+}
+.banner--real {
+  background: var(--banner-real-bg);
+  color: var(--banner-real-text);
+}
+.banner__mode {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.banner__link {
+  margin-left: auto;
+  color: inherit;
+  font-weight: 600;
+}
+.banner__link:hover {
+  color: inherit;
+}
+
+/* ---- Shell ---- */
+.shell {
+  display: flex;
+  min-height: calc(100vh - 40px);
+}
+.nav {
+  width: var(--nav-width);
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: var(--space-3) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.nav__brand {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  padding: 0 var(--space-1);
+}
+.nav__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nav__link {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border-radius: var(--radius-button);
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+}
+.nav__link:hover {
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+.nav__link.active {
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.nav__stored {
+  margin-top: auto;
+  background: var(--neutral-bg);
+  border-radius: var(--radius-button);
+  padding: 12px;
+  font-size: var(--fs-xs);
+  color: var(--neutral-text);
+}
+.nav__stored strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-small);
+}
+.nav__stored code {
+  word-break: break-all;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.page-header p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-body-lg);
+}
+
+/* ---- Cards, empty state, callout ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--card-padding);
+}
+.empty {
+  text-align: center;
+  padding: 48px var(--card-padding);
+}
+.empty p {
+  color: var(--text-secondary);
+  margin: var(--space-1) auto 0;
+  max-width: 44ch;
+}
+.callout {
+  border-radius: var(--radius-button);
+  padding: 12px var(--space-2);
+  font-size: var(--fs-small);
+}
+.callout--warning {
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  color: var(--warning-text);
+}
+.callout--info {
+  background: var(--accent-tint);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.callout ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.footer-note {
+  margin-top: auto;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 800px) {
+  .shell {
+    flex-direction: column;
+  }
+  .nav {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: var(--space-2);
+  }
+  .nav__list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .nav__stored {
+    margin-top: 0;
+  }
+  .main {
+    padding: var(--space-3) var(--space-2);
+  }
+  .banner {
+    padding: 10px var(--space-2);
+  }
+}

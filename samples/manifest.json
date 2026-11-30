@@ -1,0 +1,233 @@
+{
+  "set": "samples",
+  "seed": 777,
+  "generator_version": "1",
+  "schema_version": "1",
+  "count": 20,
+  "notes": {
+    "order": "Process bills in this order: duplicate and history checks depend on it.",
+    "home_state": "29",
+    "delivery_fee_gst_from": "2025-09-22",
+    "is_synthetic": "All bills are fake. Names, phones, GSTINs and businesses are invented."
+  },
+  "bills": [
+    {
+      "id": "food-001",
+      "file": "files/food-001.pdf",
+      "doc_type": "food_delivery",
+      "render": "pdf_text",
+      "errors": [
+        "wrong_gst_rate"
+      ],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-001.json"
+    },
+    {
+      "id": "gst-001",
+      "file": "files/gst-001.pdf",
+      "doc_type": "gst_invoice",
+      "render": "pdf_text",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-001.json"
+    },
+    {
+      "id": "food-002",
+      "file": "files/food-002.jpg",
+      "doc_type": "food_delivery",
+      "render": "photo",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-002.json"
+    },
+    {
+      "id": "gst-002",
+      "file": "files/gst-002.pdf",
+      "doc_type": "gst_invoice",
+      "render": "pdf_image",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-002.json"
+    },
+    {
+      "id": "gst-003",
+      "file": "files/gst-003.pdf",
+      "doc_type": "gst_invoice",
+      "render": "pdf_text",
+      "errors": [
+        "tax_split"
+      ],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-003.json"
+    },
+    {
+      "id": "gst-004",
+      "file": "files/gst-004.jpg",
+      "doc_type": "gst_invoice",
+      "render": "photo",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-004.json"
+    },
+    {
+      "id": "food-003",
+      "file": "files/food-003.pdf",
+      "doc_type": "food_delivery",
+      "render": "pdf_text",
+      "errors": [
+        "bad_total"
+      ],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-003.json"
+    },
+    {
+      "id": "gst-005",
+      "file": "files/gst-005.pdf",
+      "doc_type": "gst_invoice",
+      "render": "pdf_text",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-005.json"
+    },
+    {
+      "id": "gst-006",
+      "file": "files/gst-006.pdf",
+      "doc_type": "gst_invoice",
+      "render": "pdf_text",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-006.json"
+    },
+    {
+      "id": "gst-007",
+      "file": "files/gst-007.pdf",
+      "doc_type": "gst_invoice",
+      "render": "pdf_text",
+      "errors": [
+        "invalid_gstin"
+      ],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-007.json"
+    },
+    {
+      "id": "food-004",
+      "file": "files/food-004.pdf",
+      "doc_type": "food_delivery",
+      "render": "pdf_image",
+      "errors": [
+        "missing_discount"
+      ],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-004.json"
+    },
+    {
+      "id": "gst-008",
+      "file": "files/gst-008.pdf",
+      "doc_type": "gst_invoice",
+      "render": "pdf_text",
+      "errors": [
+        "line_math"
+      ],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-008.json"
+    },
+    {
+      "id": "food-005",
+      "file": "files/food-005.pdf",
+      "doc_type": "food_delivery",
+      "render": "pdf_text",
+      "errors": [
+        "gst_twice"
+      ],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-005.json"
+    },
+    {
+      "id": "food-006",
+      "file": "files/food-006.pdf",
+      "doc_type": "food_delivery",
+      "render": "pdf_image",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-006.json"
+    },
+    {
+      "id": "food-007",
+      "file": "files/food-007.pdf",
+      "doc_type": "food_delivery",
+      "render": "pdf_text",
+      "errors": [
+        "duplicate"
+      ],
+      "duplicate_of": "food-006",
+      "smoke": false,
+      "label": "labels/food-007.json"
+    },
+    {
+      "id": "gst-009",
+      "file": "files/gst-009.pdf",
+      "doc_type": "gst_invoice",
+      "render": "pdf_image",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/gst-009.json"
+    },
+    {
+      "id": "food-008",
+      "file": "files/food-008.pdf",
+      "doc_type": "food_delivery",
+      "render": "pdf_image",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-008.json"
+    },
+    {
+      "id": "gst-010",
+      "file": "files/gst-010.jpg",
+      "doc_type": "gst_invoice",
+      "render": "photo",
+      "errors": [
+        "near_duplicate"
+      ],
+      "duplicate_of": "gst-009",
+      "smoke": false,
+      "label": "labels/gst-010.json"
+    },
+    {
+      "id": "food-009",
+      "file": "files/food-009.pdf",
+      "doc_type": "food_delivery",
+      "render": "pdf_text",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-009.json"
+    },
+    {
+      "id": "food-010",
+      "file": "files/food-010.jpg",
+      "doc_type": "food_delivery",
+      "render": "photo",
+      "errors": [],
+      "duplicate_of": null,
+      "smoke": false,
+      "label": "labels/food-010.json"
+    }
+  ]
+}

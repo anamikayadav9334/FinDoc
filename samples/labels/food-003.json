@@ -1,0 +1,94 @@
+{
+  "id": "food-003",
+  "file": "files/food-003.pdf",
+  "sha256": "77ea56c7442d3b6a11771680a384794012a8a567088ea375e7fa299dd9193e1c",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "tastygo",
+  "render": "pdf_text",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "TastyGo",
+    "restaurant_name": "Masala Junction",
+    "restaurant_gstin": "24PFDPM2731T2ZN",
+    "order_id": "TG9275254146",
+    "bill_date": "2026-09-05",
+    "items": [
+      {
+        "description": "Chicken Biryani",
+        "quantity": "1",
+        "unit_price": 28900,
+        "amount": 28900,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Paneer Butter Masala",
+        "quantity": "2",
+        "unit_price": 31900,
+        "amount": 63800,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Butter Naan",
+        "quantity": "1",
+        "unit_price": 6000,
+        "amount": 6000,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Margherita Pizza",
+        "quantity": "3",
+        "unit_price": 30900,
+        "amount": 92700,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 191400,
+    "packaging_fee": 2000,
+    "delivery_fee": 0,
+    "delivery_fee_gst": 0,
+    "platform_fee": 1200,
+    "platform_fee_gst": 0,
+    "platform_fee_inclusive": true,
+    "extra_charges": [
+      {
+        "kind": "surge",
+        "label": "Surge fee",
+        "amount": 1200
+      }
+    ],
+    "food_gst": 9670,
+    "food_gst_rate": "5",
+    "discount": 0,
+    "coupon_code": null,
+    "total": 206940
+  },
+  "errors": [
+    "bad_total"
+  ],
+  "duplicate_of": null,
+  "expected_checks": {
+    "food_gst": "pass",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "pass",
+    "total_math": "fail",
+    "discount_applied": "pass",
+    "extra_charges": "warn",
+    "gstin_format": "pass",
+    "duplicate": "pass"
+  },
+  "pii": {
+    "name": "Ishaan Das",
+    "phone": "+91 86507 80475",
+    "address": "386, Flat 30D, Salt Lake Sector V, Ahmedabad - 380080",
+    "email": "ishaan.das48@example.com"
+  },
+  "smoke": false
+}

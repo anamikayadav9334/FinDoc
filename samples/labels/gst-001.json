@@ -1,0 +1,63 @@
+{
+  "id": "gst-001",
+  "file": "files/gst-001.pdf",
+  "sha256": "17e8b3b7cf4e3d969951c4c99bf0147a24608d0bc375a2f5d6fb3f9c0993597b",
+  "is_synthetic": true,
+  "doc_type": "gst_invoice",
+  "layout": "letterhead",
+  "render": "pdf_text",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "gst_invoice",
+    "seller_name": "Sai Paper Mart Enterprises",
+    "seller_gstin": "08FRCCS3731L2Z2",
+    "buyer_name": "Bluefin Coworking",
+    "buyer_gstin": "29XEEPN7249T1ZR",
+    "invoice_no": "SPM/26-27/0157",
+    "invoice_date": "2026-08-12",
+    "lines": [
+      {
+        "description": "Ball Pens (box of 50)",
+        "quantity": "13",
+        "unit_price": 25800,
+        "amount": 335400,
+        "hsn": "9608",
+        "gst_rate": "18"
+      },
+      {
+        "description": "Spiral Notebook 200 pages",
+        "quantity": "10",
+        "unit_price": 9000,
+        "amount": 90000,
+        "hsn": "4820",
+        "gst_rate": "18"
+      }
+    ],
+    "taxable_value": 425400,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 76572,
+    "total": 501972
+  },
+  "errors": [],
+  "duplicate_of": null,
+  "expected_checks": {
+    "gstin_format": "pass",
+    "tax_split": "pass",
+    "line_math": "pass",
+    "tax_math": "pass",
+    "rate_history": "pass",
+    "required_fields": "pass",
+    "duplicate": "pass",
+    "outlier": "pass"
+  },
+  "pii": {
+    "name": "Nikhil Gill",
+    "phone": "+91 95204 34200",
+    "email": "nikhil.gill98@example.com",
+    "address": "157, Flat 11C, Linking Road, Bengaluru - 560099"
+  },
+  "smoke": false
+}

@@ -1,0 +1,81 @@
+{
+  "id": "food-007",
+  "file": "files/food-007.pdf",
+  "sha256": "f4e302b361d8334be9ade1485adfb1438fde688b09617725031419063b16ce3b",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "tastygo",
+  "render": "pdf_text",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "TastyGo",
+    "restaurant_name": "Wok Hub",
+    "restaurant_gstin": "24TRMFW4766H1Z7",
+    "order_id": "TG8908175133",
+    "bill_date": "2026-10-09",
+    "items": [
+      {
+        "description": "Fish Curry Meal",
+        "quantity": "2",
+        "unit_price": 26900,
+        "amount": 53800,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Chole Bhature",
+        "quantity": "3",
+        "unit_price": 15500,
+        "amount": 46500,
+        "hsn": null,
+        "gst_rate": null
+      },
+      {
+        "description": "Rajma Chawal Bowl",
+        "quantity": "1",
+        "unit_price": 18000,
+        "amount": 18000,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 118300,
+    "packaging_fee": 2800,
+    "delivery_fee": 1600,
+    "delivery_fee_gst": 288,
+    "platform_fee": 1000,
+    "platform_fee_gst": 0,
+    "platform_fee_inclusive": true,
+    "extra_charges": [],
+    "food_gst": 6056,
+    "food_gst_rate": "5",
+    "discount": 0,
+    "coupon_code": null,
+    "total": 130044
+  },
+  "errors": [
+    "duplicate"
+  ],
+  "duplicate_of": "food-006",
+  "expected_checks": {
+    "food_gst": "pass",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "pass",
+    "total_math": "pass",
+    "discount_applied": "pass",
+    "extra_charges": "pass",
+    "gstin_format": "pass",
+    "duplicate": "fail"
+  },
+  "pii": {
+    "name": "Ishaan Das",
+    "phone": "+91 86507 80475",
+    "address": "386, Flat 30D, Salt Lake Sector V, Ahmedabad - 380080",
+    "upi": "ishaan570@okfakebank",
+    "email": "ishaan.das48@example.com"
+  },
+  "smoke": false
+}

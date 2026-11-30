@@ -1,0 +1,14 @@
+.env
+findoc-data/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+frontend/node_modules/
+frontend/dist/
+evals/golden/real-masked/
+.DS_Store
+# Rebuilt deterministically by: uv run python -m evals.generator golden
+evals/golden/synthetic/

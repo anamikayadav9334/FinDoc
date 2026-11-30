@@ -1,0 +1,71 @@
+{
+  "id": "gst-009",
+  "file": "files/gst-009.pdf",
+  "sha256": "a5481860a1dec0f295c0b2ade444b3fd5099d7238d41dde2eaff2f6fe2bef26f",
+  "is_synthetic": true,
+  "doc_type": "gst_invoice",
+  "layout": "classic",
+  "render": "pdf_image",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "gst_invoice",
+    "seller_name": "Metro Annapurna Traders & Co.",
+    "seller_gstin": "27NPXCM5081W2ZQ",
+    "buyer_name": "Bluefin Coworking",
+    "buyer_gstin": "29XEEPN7249T1ZR",
+    "invoice_no": "MAT/26-27/0144",
+    "invoice_date": "2026-10-12",
+    "lines": [
+      {
+        "description": "Sugar M-30",
+        "quantity": "22.2",
+        "unit_price": 4700,
+        "amount": 104340,
+        "hsn": "1701",
+        "gst_rate": "5"
+      },
+      {
+        "description": "Basmati Rice",
+        "quantity": "20.0",
+        "unit_price": 11500,
+        "amount": 230000,
+        "hsn": "1006",
+        "gst_rate": "5"
+      },
+      {
+        "description": "Toor Dal",
+        "quantity": "14.6",
+        "unit_price": 15700,
+        "amount": 229220,
+        "hsn": "0713",
+        "gst_rate": "5"
+      }
+    ],
+    "taxable_value": 563560,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 28178,
+    "total": 591738
+  },
+  "errors": [],
+  "duplicate_of": null,
+  "expected_checks": {
+    "gstin_format": "pass",
+    "tax_split": "pass",
+    "line_math": "pass",
+    "tax_math": "pass",
+    "rate_history": "pass",
+    "required_fields": "pass",
+    "duplicate": "pass",
+    "outlier": "pass"
+  },
+  "pii": {
+    "name": "Nikhil Gill",
+    "phone": "+91 95204 34200",
+    "email": "nikhil.gill98@example.com",
+    "address": "157, Flat 11C, Linking Road, Bengaluru - 560099"
+  },
+  "smoke": false
+}

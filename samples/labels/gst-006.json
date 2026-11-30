@@ -1,0 +1,71 @@
+{
+  "id": "gst-006",
+  "file": "files/gst-006.pdf",
+  "sha256": "f7102f3df7dd33e5ee47766a565c4c8b16940e52c029a07e14a89c8da1d6b732",
+  "is_synthetic": true,
+  "doc_type": "gst_invoice",
+  "layout": "classic",
+  "render": "pdf_text",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "gst_invoice",
+    "seller_name": "Ganesh Cotton Craft LLP",
+    "seller_gstin": "29XAACG9722B1Z4",
+    "buyer_name": "Bluefin Coworking",
+    "buyer_gstin": "29XEEPN7249T1ZR",
+    "invoice_no": "GCC/26-27/0228",
+    "invoice_date": "2026-09-26",
+    "lines": [
+      {
+        "description": "Cotton Bedsheet Double",
+        "quantity": "11",
+        "unit_price": 76900,
+        "amount": 845900,
+        "hsn": "6302",
+        "gst_rate": "5"
+      },
+      {
+        "description": "Cotton Uniform Shirt",
+        "quantity": "6",
+        "unit_price": 49400,
+        "amount": 296400,
+        "hsn": "6205",
+        "gst_rate": "5"
+      },
+      {
+        "description": "Hand Towel",
+        "quantity": "1",
+        "unit_price": 14900,
+        "amount": 14900,
+        "hsn": "6302",
+        "gst_rate": "5"
+      }
+    ],
+    "taxable_value": 1157200,
+    "cgst": 28930,
+    "sgst": 28930,
+    "igst": 0,
+    "total": 1215060
+  },
+  "errors": [],
+  "duplicate_of": null,
+  "expected_checks": {
+    "gstin_format": "pass",
+    "tax_split": "pass",
+    "line_math": "pass",
+    "tax_math": "pass",
+    "rate_history": "pass",
+    "required_fields": "pass",
+    "duplicate": "pass",
+    "outlier": "pass"
+  },
+  "pii": {
+    "name": "Nikhil Gill",
+    "phone": "+91 95204 34200",
+    "email": "nikhil.gill98@example.com",
+    "address": "157, Flat 11C, Linking Road, Bengaluru - 560099"
+  },
+  "smoke": false
+}

@@ -1,0 +1,67 @@
+{
+  "id": "food-009",
+  "file": "files/food-009.pdf",
+  "sha256": "0cd4dd053d59b76b435960bc94ae999afa2ab7d75e7690fc37dbd58d024a3180",
+  "is_synthetic": true,
+  "doc_type": "food_delivery",
+  "layout": "quickbite",
+  "render": "pdf_text",
+  "render_params": {},
+  "schema_version": "1",
+  "generator_version": "1",
+  "fields": {
+    "doc_type": "food_delivery",
+    "platform": "QuickBite",
+    "restaurant_name": "Tandoor Darbar",
+    "restaurant_gstin": "36TDFFT6848W2Z6",
+    "order_id": "QB2243327316",
+    "bill_date": "2026-10-18",
+    "items": [
+      {
+        "description": "Chicken Momos (8 pcs)",
+        "quantity": "3",
+        "unit_price": 21900,
+        "amount": 65700,
+        "hsn": null,
+        "gst_rate": null
+      }
+    ],
+    "item_total": 65700,
+    "packaging_fee": 2600,
+    "delivery_fee": 0,
+    "delivery_fee_gst": 0,
+    "platform_fee": 1500,
+    "platform_fee_gst": 0,
+    "platform_fee_inclusive": true,
+    "extra_charges": [
+      {
+        "kind": "rain",
+        "label": "Rain fee",
+        "amount": 1800
+      }
+    ],
+    "food_gst": 3416,
+    "food_gst_rate": "5",
+    "discount": 10000,
+    "coupon_code": "FEAST20",
+    "total": 65016
+  },
+  "errors": [],
+  "duplicate_of": null,
+  "expected_checks": {
+    "food_gst": "pass",
+    "delivery_fee_gst": "pass",
+    "platform_fee_gst": "pass",
+    "total_math": "pass",
+    "discount_applied": "pass",
+    "extra_charges": "warn",
+    "gstin_format": "pass",
+    "duplicate": "pass"
+  },
+  "pii": {
+    "name": "Saanvi Rao",
+    "phone": "+91 62277 53666",
+    "address": "54, Shop 30A, Marine Drive, Hyderabad - 500083"
+  },
+  "smoke": false
+}
