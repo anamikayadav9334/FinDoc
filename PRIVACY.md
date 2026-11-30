@@ -14,6 +14,8 @@ FinDoc runs on your computer. It sends nothing home: no telemetry, no accounts.
 
 Real bills are never sent to a free-tier AI key; the app refuses before sending.
 
+**AI calls:** every call passes a data-policy guard first. Real bills never go to a free-tier key; a hosted key counts as paid only after you confirm it in Settings; Private mode uses local models only; masked text is re-checked for personal details right before sending. The AI library is set to use its bundled price list, so it does not contact the internet on its own.
+
 **One-time model download (native install only):** on first use FinDoc downloads an English OCR model (about 9 MB) from Hugging Face and GitHub, pinned and checksum-verified. No bill data is sent. The Docker image already contains it. Set `OCR_MODEL_DOWNLOAD=false` to skip it.
 
 **Raw readings and the vault:** the text read from each page and the real values behind placeholders like `[PHONE_1]` are stored encrypted (AES-256-GCM) in `findoc.db`, with a key in `findoc-data/vault.key` readable only by you. They are deleted with the bill. Only masked text is ever sent to an AI model; if masking leaves a known personal value behind, the bill is stopped instead.

@@ -71,10 +71,29 @@ def check_migrations(engine: Engine, settings: Settings) -> CheckResult:
     return CheckResult("migrations", "fail", "Database migrations are not up to date.")
 
 
+def check_ai(settings: Settings) -> CheckResult:
+    """Configured AI: key present for hosted models, Ollama reachable for local ones.
+    Only Ollama (on this computer) is contacted; hosted providers are not called here."""
+    from backend.adapters.llm.providers import LOCAL_PREFIXES, tiers
+    from backend.adapters.llm.router import _ollama_reachable
+
+    problems = []
+    for p in tiers(settings).values():
+        if p.prefix in LOCAL_PREFIXES:
+            if p.tier == 2 and not _ollama_reachable(settings.ollama_url):
+                problems.append(f"Ollama isn't running at {settings.ollama_url}. Start Ollama.")
+        elif not p.api_key:
+            problems.append(f"No API key for {p.model}. Add it to .env.")
+    if problems:
+        return CheckResult("ai", "warn", " ".join(dict.fromkeys(problems)))
+    return CheckResult("ai", "pass", "AI provider configured.")
+
+
 def run_startup_checks(engine: Engine, settings: Settings) -> list[CheckResult]:
     return [
         check_bind(settings),
         check_data_dir_writable(settings),
         check_disk_space(settings),
         check_migrations(engine, settings),
+        check_ai(settings),
     ]

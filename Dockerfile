@@ -11,7 +11,8 @@ FROM python:3.12-slim AS app
 COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:$PATH \
-    FINDOC_IN_CONTAINER=true FINDOC_DATA_DIR=/data
+    FINDOC_IN_CONTAINER=true FINDOC_DATA_DIR=/data \
+    LITELLM_LOCAL_MODEL_COST_MAP=True
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project

@@ -23,6 +23,7 @@ dependencies = [
     "presidio-analyzer==2.2.355",
     "cryptography==44.0.0",
     "en-core-web-sm",
+    "litellm==1.69.3",
 ]
 
 [project.scripts]

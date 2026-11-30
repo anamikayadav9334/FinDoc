@@ -19,8 +19,10 @@ from backend.adapters.db.engine import (
     run_migrations,
     session_scope,
 )
+from backend.adapters.llm.router import LlmRouter
 from backend.adapters.storage.local import LocalStorage
 from backend.api.documents import router as documents_router
+from backend.api.llm import router as llm_router
 from backend.config import Mode, Settings, apply_overrides, get_settings
 from backend.startup import check_bind, ensure_data_dirs, run_startup_checks
 from backend.worker.pipeline import StepContext
@@ -66,9 +68,10 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
                 return apply_overrides(base_settings, read_setting_overrides(session))
 
         app.state.effective_settings = effective
+        app.state.llm = LlmRouter(sessions, effective)
         worker = Worker(
             sessions,
-            StepContext(settings=base_settings, storage=app.state.storage),
+            StepContext(settings=base_settings, storage=app.state.storage, llm=app.state.llm),
             threads=base_settings.worker_threads,
         )
         app.state.worker = worker
@@ -85,6 +88,7 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
 
     app = FastAPI(title="FinDoc", version=__version__, lifespan=lifespan)
     app.include_router(documents_router)
+    app.include_router(llm_router)
 
     def effective_settings(request: Request) -> Settings:
         settings: Settings = request.app.state.effective_settings()

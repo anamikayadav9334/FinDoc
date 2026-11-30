@@ -42,9 +42,19 @@ class Settings(BaseSettings):
     findoc_data_dir: Path = Path("./findoc-data")
 
     llm_tier1_model: str = "ollama/qwen2.5:7b"
-    llm_main_model: str = ""
-    llm_provider_policy: str = ""
+    llm_main_model: str = ""  # empty: chosen by mode (see adapters/llm/providers.py)
+    llm_strong_model: str = ""  # tier 3, used only when tier 2 output fails; empty: none
+    # Data policy per provider prefix: local | paid | free_hosted. Hosted providers are
+    # free_hosted unless listed as paid here AND the paid-key confirmation is recorded.
+    llm_provider_policy: str = "ollama=local"
     ollama_url: str = "http://localhost:11434"
+    llm_timeout_local_s: float = Field(default=60, gt=0)
+    llm_timeout_hosted_s: float = Field(default=30, gt=0)
+    llm_retries: int = Field(default=2, ge=0, le=5)
+    usd_inr: float = Field(default=85.0, gt=0)  # for cost estimates in paise
+    # Set (as a timestamp) when the user ticks "This API key belongs to a paid account".
+    paid_api_confirmed_at: str = ""
+    llm_cache_days: int = Field(default=90, ge=0)
 
     gemini_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
@@ -55,6 +65,7 @@ class Settings(BaseSettings):
     max_pages: int = Field(default=10, gt=0)
     review_confidence: float = Field(default=0.85, ge=0, le=1)
     rules_dir: Path = Path("./rules")
+    prompts_dir: Path = Path("./prompts")
     update_check: bool = False
 
     max_megapixels: int = Field(default=40, gt=0)
@@ -104,6 +115,9 @@ DB_OVERRIDABLE: frozenset[str] = frozenset(
         "findoc_mode",
         "llm_tier1_model",
         "llm_main_model",
+        "llm_strong_model",
+        "llm_provider_policy",
+        "paid_api_confirmed_at",
         "monthly_spend_cap_inr",
         "retention_days",
         "review_confidence",

@@ -7,6 +7,7 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -51,6 +52,7 @@ class DocStatus:
 class StepContext:
     settings: Settings
     storage: FileStorage
+    llm: Any = None  # LlmRouter; every AI call goes through it
 
 
 @dataclass(frozen=True)
