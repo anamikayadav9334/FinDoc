@@ -126,3 +126,12 @@ def test_spa_fallback_and_api_404(settings: Settings, tmp_path: Path) -> None:
         assert c.get("/assets/app.js").text == "console.log(1)"
         assert c.get("/api/nope").status_code == 404
         assert "FinDoc" in c.get("/../../etc/passwd").text
+
+
+def test_env_example_has_no_secrets() -> None:
+    """.env.example is public: every key/secret line must be empty."""
+    example = Path(__file__).resolve().parents[2] / ".env.example"
+    for line in example.read_text().splitlines():
+        name, _, value = line.partition("=")
+        if any(word in name for word in ("KEY", "SECRET", "TOKEN", "PASSWORD")):
+            assert value.strip() == "", f"{name} must be empty in .env.example; put it in .env"

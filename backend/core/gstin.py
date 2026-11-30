@@ -93,3 +93,50 @@ def state_code_of(gstin: str | None) -> str | None:
     if gstin and len(gstin) >= 2 and gstin[:2] in STATE_CODES:
         return gstin[:2]
     return None
+
+
+# Characters OCR commonly confuses, by what the position must be.
+_TO_DIGIT = {
+    "O": "0",
+    "D": "0",
+    "Q": "0",
+    "I": "1",
+    "L": "1",
+    "Z": "2",
+    "S": "5",
+    "B": "8",
+    "G": "6",
+    "T": "7",
+}
+_TO_LETTER = {"0": "O", "1": "I", "2": "Z", "5": "S", "8": "B", "6": "G", "7": "T"}
+_DIGIT_POS = {0, 1, 7, 8, 9, 10}
+_LETTER_POS = {2, 3, 4, 5, 6, 11}
+
+
+def repair_gstin(value: str) -> str | None:
+    """Fix OCR look-alikes (1/I/l, 0/O, 5/S ...) using each position's type, then confirm
+    with the check digit. Returns the repaired GSTIN, or None if it can't be made valid.
+    Only unambiguous fixes are accepted: exactly one candidate must pass the checksum."""
+    raw = "".join(value.split()).upper()
+    if len(raw) != 15:
+        return None
+    chars = list(raw)
+    for i in _DIGIT_POS:
+        chars[i] = _TO_DIGIT.get(chars[i], chars[i])
+    for i in _LETTER_POS:
+        chars[i] = _TO_LETTER.get(chars[i], chars[i])
+    if chars[13] in {"2", "S"}:  # position 14 is the letter Z by default
+        chars[13] = "Z"
+    base = "".join(chars)
+    if validate_gstin(base).valid:
+        return base
+    # Position 12 (entity number) and 15 (check) may be digit or letter: try look-alikes.
+    candidates = set()
+    swaps = {**_TO_DIGIT, **_TO_LETTER}
+    for i in (12, 14):
+        alt = swaps.get(base[i])
+        if alt:
+            candidate = base[:i] + alt + base[i + 1 :]
+            if validate_gstin(candidate).valid:
+                candidates.add(candidate)
+    return candidates.pop() if len(candidates) == 1 else None

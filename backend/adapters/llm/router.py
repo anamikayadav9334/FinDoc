@@ -92,6 +92,7 @@ def _default_transport(**kwargs: Any) -> Any:
     import litellm
 
     litellm.telemetry = False
+    litellm.suppress_debug_info = True
     return litellm.completion(**kwargs)
 
 
@@ -172,8 +173,9 @@ class LlmRouter:
                 continue
             except Exception as exc:
                 self._record_failure(provider.model)
-                self._log(req, provider, "error", type(exc).__name__)
-                reasons.append(f"{label}: {type(exc).__name__}")
+                kind = _error_kind(exc)
+                self._log(req, provider, "error", kind)
+                reasons.append(f"{label}: {kind}")
                 continue
             self._record_success(provider.model)
 
@@ -378,6 +380,12 @@ class LlmRouter:
             provider.model,
             req.document_id,
         )
+
+
+def _error_kind(exc: Exception) -> str:
+    """Error type and HTTP status only: provider messages may echo request content."""
+    status = getattr(exc, "status_code", None)
+    return f"{type(exc).__name__} (HTTP {status})" if status else type(exc).__name__
 
 
 def _month_start() -> datetime:

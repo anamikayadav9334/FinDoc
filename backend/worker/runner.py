@@ -18,9 +18,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.adapters.db.models import Document, Job, utcnow
 from backend.worker.pipeline import (
     DONE,
-    FINAL_STATUS,
     DocStatus,
     StepContext,
+    final_status,
     get_step,
     next_step,
 )
@@ -148,7 +148,7 @@ class Worker:
             if doc is None:
                 return False
             if job.step == DONE:
-                self._finish(s, job, doc, FINAL_STATUS, "")
+                self._finish(s, job, doc, final_status(), "")
                 return False
             fn, running_status = get_step(job.step)
             doc.status = running_status
@@ -161,7 +161,7 @@ class Worker:
                 return False
             job.step = next_step(job.step)
             if job.step == DONE:
-                self._finish(s, job, doc, FINAL_STATUS, "")
+                self._finish(s, job, doc, final_status(), "")
                 return False
             s.commit()
             return True

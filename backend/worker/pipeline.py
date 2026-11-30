@@ -12,11 +12,21 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from backend.adapters.db.models import Document, Page, PiiVault
+from backend.adapters.db.models import Document, Extraction, Page, PiiVault
+from backend.adapters.llm.prompts import load_prompt
+from backend.adapters.llm.router import LlmUnavailable
+from backend.adapters.llm.router import Request as LlmRequest
 from backend.adapters.ocr.models import ensure_models
 from backend.adapters.pii.presidio import get_detector
 from backend.adapters.storage.local import FileStorage, file_key
 from backend.config import Settings
+from backend.core.pipeline.classify import classify_rules
+from backend.core.pipeline.extract import (
+    boxes_to_redact,
+    ground_confidence,
+    redact_image,
+    repair_gstins,
+)
 from backend.core.pipeline.intake import (
     EXTENSION,
     MIME,
@@ -27,6 +37,14 @@ from backend.core.pipeline.intake import (
     inspect,
 )
 from backend.core.pipeline.mask import find_leaks, mask_pages
+from backend.core.schemas import SCHEMA_VERSION
+from backend.core.schemas.extraction import (
+    ClassifyOut,
+    FoodOut,
+    GstOut,
+    to_food_bill,
+    to_gst_invoice,
+)
 from backend.worker.read_task import PageRead, ReadConfig, read_image, read_pdf_page
 from backend.worker.sandbox import SandboxCrashed, SandboxTimeout, run_isolated
 
@@ -40,12 +58,19 @@ class DocStatus:
     CHECKING_FILE = "checking_file"
     READING = "reading"
     MASKING = "masking"
+    CLASSIFYING = "classifying"
+    EXTRACTING = "extracting"
+    EXTRACTED = "extracted"  # fields read; checks come next (M7)
+    UNSUPPORTED = "unsupported"
+    NEEDS_MANUAL = "needs_manual"
     RECEIVED = "received"  # passed every step that exists so far (M2: intake only)
     REJECTED = "rejected"
     DUPLICATE_FILE = "duplicate_file"
     FAILED = "failed"
 
-    TERMINAL = frozenset({RECEIVED, REJECTED, DUPLICATE_FILE, FAILED})
+    TERMINAL = frozenset(
+        {RECEIVED, REJECTED, DUPLICATE_FILE, FAILED, EXTRACTED, UNSUPPORTED, NEEDS_MANUAL}
+    )
 
 
 @dataclass(frozen=True)
@@ -210,14 +235,140 @@ def step_mask(ctx: StepContext, session: Session, doc: Document) -> StepOutcome:
     return StepOutcome()
 
 
+def _masked_text(session: Session, doc: Document) -> tuple[list[Page], str]:
+    pages = list(
+        session.scalars(select(Page).where(Page.document_id == doc.id).order_by(Page.page_no))
+    )
+    return pages, "\n\n".join(p.masked_text or "" for p in pages)
+
+
+def _vault_values(session: Session, doc: Document) -> list[str]:
+    return [
+        v.value for v in session.scalars(select(PiiVault).where(PiiVault.document_id == doc.id))
+    ]
+
+
+def step_classify(ctx: StepContext, session: Session, doc: Document) -> StepOutcome:
+    """Step 6: strong rule signals first (no model); only unclear bills go to tier 1."""
+    _, text = _masked_text(session, doc)
+    decision = classify_rules(text)
+    doc_type = decision.doc_type
+    if doc_type is None:
+        if ctx.llm is None:
+            raise RuntimeError("no AI router configured")
+        try:
+            result = ctx.llm.complete(
+                LlmRequest(
+                    task="classify",
+                    prompt=load_prompt("classify", ctx.settings.prompts_dir),
+                    values={"document": text},
+                    is_synthetic=doc.is_synthetic,
+                    tier=1,
+                    document_id=doc.id,
+                    known_pii=_vault_values(session, doc),
+                    schema=ClassifyOut,
+                    escalate=False,
+                )
+            )
+            doc_type = result.data["doc_type"] if result.data else "unsupported"
+        except LlmUnavailable:
+            # Can't ask a model: lean on the stronger rule score.
+            doc_type = (
+                "food_delivery" if decision.food_score > decision.gst_score else "gst_invoice"
+            )
+    doc.doc_type = doc_type
+    if doc_type == "unsupported":
+        return StepOutcome(
+            DocStatus.UNSUPPORTED, "This doesn't look like a food bill or GST invoice."
+        )
+    return StepOutcome()
+
+
+def step_extract(ctx: StepContext, session: Session, doc: Document) -> StepOutcome:
+    """Step 7: the model reads the masked text into the bill schema (rupees as printed);
+    code converts to paise, repairs GSTINs and grounds confidence in the text. Hard scans
+    also send the page image with personal details blacked out."""
+    if ctx.llm is None:
+        raise RuntimeError("no AI router configured")
+    pages, text = _masked_text(session, doc)
+    food = doc.doc_type == "food_delivery"
+    hard = any(p.hard_scan for p in pages)
+    known_pii = _vault_values(session, doc)
+
+    image = None
+    if hard and len(pages) == 1 and pages[0].image_key and ctx.storage.exists(pages[0].image_key):
+        lines = json.loads(pages[0].lines_json)
+        image = redact_image(ctx.storage.get(pages[0].image_key), boxes_to_redact(lines, known_pii))
+
+    req = LlmRequest(
+        task="extract_food" if food else "extract_gst",
+        prompt=load_prompt("extract_food" if food else "extract_gst", ctx.settings.prompts_dir),
+        values={"document": text},
+        is_synthetic=doc.is_synthetic,
+        tier=2 if hard else 1,
+        document_id=doc.id,
+        known_pii=known_pii,
+        schema=FoodOut if food else GstOut,
+        schema_version=SCHEMA_VERSION,
+        image=image,
+        image_redacted=image is not None,
+        escalate=True,
+    )
+    # No writes before the AI call: an open write transaction here would block the
+    # router's own usage-log and cache writes for the whole call.
+    try:
+        result = ctx.llm.complete(req)
+    except LlmUnavailable as exc:
+        session.execute(delete(Extraction).where(Extraction.document_id == doc.id))
+        session.add(
+            Extraction(document_id=doc.id, status="failed", notes="; ".join(exc.reasons)[:2000])
+        )
+        return StepOutcome(
+            DocStatus.NEEDS_MANUAL,
+            "Couldn't read the fields reliably. Please type the key fields.",
+        )
+    assert result.data is not None
+    out = (FoodOut if food else GstOut).model_validate(result.data)
+    bill = to_food_bill(out) if isinstance(out, FoodOut) else to_gst_invoice(out)
+    repaired = repair_gstins(bill)
+    confidence = ground_confidence(bill, text, out.confidence, repaired)
+    session.execute(delete(Extraction).where(Extraction.document_id == doc.id))
+    session.add(
+        Extraction(
+            document_id=doc.id,
+            status="ok",
+            model=result.model,
+            tier=result.tier,
+            prompt_version=result.prompt_version,
+            schema_version=SCHEMA_VERSION,
+            fields_json=bill.model_dump_json(),
+            confidence_json=json.dumps(confidence),
+            notes=f"GSTIN repaired: {', '.join(repaired)}" if repaired else "",
+            cached=result.cached,
+            tokens=result.tokens_in + result.tokens_out,
+            cost_paise=result.cost_paise,
+        )
+    )
+    return StepOutcome()
+
+
 # (step name, function, document status while it runs)
 STEPS: list[tuple[str, StepFn, str]] = [
     ("intake", step_intake, DocStatus.CHECKING_FILE),
     ("read", step_read, DocStatus.READING),
     ("mask", step_mask, DocStatus.MASKING),
+    ("classify", step_classify, DocStatus.CLASSIFYING),
+    ("extract", step_extract, DocStatus.EXTRACTING),
 ]
 FIRST_STEP = STEPS[0][0]
-FINAL_STATUS = DocStatus.RECEIVED
+
+
+def final_status() -> str:
+    """Status after the last step that exists (later milestones add more steps)."""
+    names = [s[0] for s in STEPS]
+    return DocStatus.EXTRACTED if "extract" in names else DocStatus.RECEIVED
+
+
 DONE = "done"
 
 
@@ -236,7 +387,7 @@ def get_step(name: str) -> tuple[StepFn, str]:
 
 __all__ = [
     "DONE",
-    "FINAL_STATUS",
+    "final_status",
     "FIRST_STEP",
     "STEPS",
     "DocStatus",

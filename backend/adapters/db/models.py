@@ -208,3 +208,27 @@ class CacheEntry(Base):
     value_json: Mapped[str] = mapped_column(Text, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
+
+
+class Extraction(Base):
+    """Model output per extraction attempt (masked data only: no personal values)."""
+
+    __tablename__ = "extractions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # ok | failed
+    model: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    tier: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    prompt_version: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    schema_version: Mapped[str] = mapped_column(String(16), nullable=False, default="")
+    fields_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    confidence_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    cached: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    latency_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)

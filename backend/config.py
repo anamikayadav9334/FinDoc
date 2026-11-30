@@ -138,4 +138,5 @@ def apply_overrides(base: Settings, overrides: dict[str, str]) -> Settings:
         return base
     merged = base.model_dump()
     merged.update(allowed)
-    return Settings.model_validate(merged)
+    # Rebuild from the values already loaded only: never re-read .env here.
+    return Settings(_env_file=None, **merged)

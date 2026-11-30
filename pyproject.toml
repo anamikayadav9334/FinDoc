@@ -66,10 +66,13 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests", "evals/tests"]
+markers = ["full_pipeline: run every pipeline step (with a fake AI model)"]
 
 [tool.ruff.lint.per-file-ignores]
 # Data tables and layout calls read better on one line.
 "evals/generator/*.py" = ["E501"]
+"evals/*.py" = ["E501"]
+"backend/tests/*.py" = ["E501"]
 
 [tool.uv]
 # RapidOCR depends on opencv-python, which needs GUI libraries (libGL) missing in

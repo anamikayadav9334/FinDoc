@@ -15,13 +15,13 @@ class Policy(StrEnum):
 
 
 LOCAL_PREFIXES = {"ollama", "ollama_chat"}
-DEFAULT_HOSTED_MODEL = "gemini/gemini-2.0-flash"
+DEFAULT_HOSTED_MODEL = "gemini/gemini-2.5-flash"
 DEFAULT_LOCAL_VISION_MODEL = "ollama/qwen2.5vl:7b"
 
 
 @dataclass(frozen=True)
 class Provider:
-    model: str  # LiteLLM model string, e.g. "gemini/gemini-2.0-flash"
+    model: str  # LiteLLM model string, e.g. "gemini/gemini-2.5-flash"
     tier: int
     policy: Policy
     timeout: float

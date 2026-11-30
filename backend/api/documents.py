@@ -15,7 +15,15 @@ from sqlalchemy import delete as sa_delete
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.adapters.db.models import AuditLog, CacheEntry, Document, Job, Page, PiiVault
+from backend.adapters.db.models import (
+    AuditLog,
+    CacheEntry,
+    Document,
+    Extraction,
+    Job,
+    Page,
+    PiiVault,
+)
 from backend.adapters.storage.local import FileStorage, file_key
 from backend.config import Mode, Settings
 from backend.core.pipeline.intake import EXTENSION, MIME, SNIFF_BYTES, sniff
@@ -362,6 +370,7 @@ def delete_document(request: Request, doc_id: int) -> Response:
         s.execute(sa_delete(Page).where(Page.document_id == doc_id))
         s.execute(sa_delete(PiiVault).where(PiiVault.document_id == doc_id))
         s.execute(sa_delete(CacheEntry).where(CacheEntry.document_id == doc_id))
+        s.execute(sa_delete(Extraction).where(Extraction.document_id == doc_id))
         s.execute(sa_delete(Job).where(Job.document_id == doc_id))
         s.execute(sa_delete(Document).where(Document.id == doc_id))
         _audit(s, "delete", f"document:{doc_id}", {})

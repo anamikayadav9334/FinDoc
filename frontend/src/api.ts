@@ -20,12 +20,25 @@ export type DocStatus =
   | "checking_file"
   | "reading"
   | "masking"
+  | "classifying"
+  | "extracting"
+  | "extracted"
+  | "unsupported"
+  | "needs_manual"
   | "received"
   | "rejected"
   | "duplicate_file"
   | "failed";
 
-export const TERMINAL: ReadonlySet<string> = new Set(["received", "rejected", "duplicate_file", "failed"]);
+export const TERMINAL: ReadonlySet<string> = new Set([
+  "received",
+  "rejected",
+  "duplicate_file",
+  "failed",
+  "extracted",
+  "unsupported",
+  "needs_manual",
+]);
 
 export type DocumentOut = {
   id: number;
