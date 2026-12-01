@@ -15,3 +15,4 @@ evals/golden/synthetic/
 *.tsbuildinfo
 # OCR model files, downloaded on first use
 models/
+findoc-data-dev/

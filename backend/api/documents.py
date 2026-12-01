@@ -17,8 +17,11 @@ from sqlalchemy.orm import Session
 
 from backend.adapters.db.models import (
     AuditLog,
+    Bill,
+    BillLine,
     CacheEntry,
     Check,
+    Correction,
     Document,
     Extraction,
     Job,
@@ -441,6 +444,10 @@ def delete_document(request: Request, doc_id: int) -> Response:
         s.execute(sa_delete(CacheEntry).where(CacheEntry.document_id == doc_id))
         s.execute(sa_delete(Extraction).where(Extraction.document_id == doc_id))
         s.execute(sa_delete(Check).where(Check.document_id == doc_id))
+        s.execute(sa_delete(Correction).where(Correction.document_id == doc_id))
+        bill_ids = select(Bill.id).where(Bill.document_id == doc_id).scalar_subquery()
+        s.execute(sa_delete(BillLine).where(BillLine.bill_id.in_(bill_ids)))
+        s.execute(sa_delete(Bill).where(Bill.document_id == doc_id))
         s.execute(sa_delete(Job).where(Job.document_id == doc_id))
         s.execute(sa_delete(Document).where(Document.id == doc_id))
         _audit(s, "delete", f"document:{doc_id}", {})

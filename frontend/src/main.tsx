@@ -10,7 +10,17 @@ import "./app.css";
 import { fetchStatus, type AppStatus } from "./api";
 import { AppShell } from "./components/AppShell";
 import { Placeholder } from "./pages/Placeholder";
+import { BillsPage } from "./pages/Bills";
+import { DashboardPage } from "./pages/Dashboard";
+import { LandingPage } from "./pages/Landing";
+import { ReviewPage } from "./pages/Review";
 import { UploadPage } from "./pages/Upload";
+
+/** True when opened from the internet rather than this computer or the home network. */
+function isPublicHost() {
+  const h = window.location.hostname;
+  return !(h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(h) || h.endsWith(".local"));
+}
 
 function App() {
   const [status, setStatus] = useState<AppStatus | null>(null);
@@ -22,34 +32,17 @@ function App() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 
+  const previewLanding = new URLSearchParams(window.location.search).has("landing");
+  if (previewLanding || (error && isPublicHost())) return <LandingPage />;
+
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<AppShell status={status} error={error} />}>
-          <Route
-            index
-            element={
-              <Placeholder
-                title="Dashboard"
-                subtitle="This month's totals, bills to review and recent checks."
-                emptyTitle="No bills yet"
-                emptyText="Upload a bill or try a sample to see totals and checks here."
-                taxNote
-              />
-            }
-          />
+          <Route index element={<DashboardPage />} />
           <Route path="upload" element={<UploadPage />} />
-          <Route
-            path="bills"
-            element={
-              <Placeholder
-                title="Bills & review"
-                subtitle="Search, filter, review and confirm your bills."
-                emptyTitle="No bills to review"
-                emptyText="Bills appear here once they've been read and checked."
-              />
-            }
-          />
+          <Route path="bills" element={<BillsPage />} />
+          <Route path="bills/:id" element={<ReviewPage />} />
           <Route
             path="reports"
             element={

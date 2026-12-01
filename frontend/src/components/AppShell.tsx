@@ -33,7 +33,15 @@ export function AppShell({ status, error }: { status: AppStatus | null; error: s
       <ModeBanner status={status} />
       <div className="shell">
         <nav className="nav" aria-label="Main">
-          <div className="nav__brand">FinDoc</div>
+          <div className="nav__brand">
+            <div className="brand-mark" aria-hidden="true">
+              F
+            </div>
+            <div>
+              <div>FinDoc</div>
+              <div className="nav__version">Self-install · v{status?.version ?? "0.1"}</div>
+            </div>
+          </div>
           <ul className="nav__list">
             {NAV.map((item) => (
               <li key={item.to}>
@@ -46,6 +54,7 @@ export function AppShell({ status, error }: { status: AppStatus | null; error: s
           <div className="nav__stored">
             <strong>Stored on this computer</strong>
             <code>{status?.data_dir ?? "./findoc-data"}</code>
+            <div>No telemetry · originals auto-deleted</div>
           </div>
         </nav>
         <main className="main" id="main">

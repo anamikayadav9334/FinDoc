@@ -23,6 +23,7 @@ from backend.adapters.llm.router import LlmRouter
 from backend.adapters.storage.local import LocalStorage
 from backend.api.documents import router as documents_router
 from backend.api.llm import router as llm_router
+from backend.api.review import router as review_router
 from backend.config import Mode, Settings, apply_overrides, get_settings
 from backend.startup import check_bind, ensure_data_dirs, run_startup_checks
 from backend.worker.pipeline import StepContext
@@ -87,6 +88,7 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
             engine.dispose()
 
     app = FastAPI(title="FinDoc", version=__version__, lifespan=lifespan)
+    app.include_router(review_router)  # before /documents/{id} routes (bulk-* paths)
     app.include_router(documents_router)
     app.include_router(llm_router)
 

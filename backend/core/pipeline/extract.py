@@ -71,6 +71,10 @@ def ground_confidence(
             out[field] = conf
             continue
         found = _squash(value) in page or _squash(value.replace(",", "")) in page
+        if not found and field == "food_gst" and isinstance(bill, FoodBill) and bill.food_gst:
+            # Often printed only as CGST + SGST halves, never as one figure.
+            half = format_inr(bill.food_gst // 2)
+            found = _squash(half) in page
         if not found and field not in repaired:
             conf = min(conf, UNGROUNDED_CAP)
         if field in repaired:

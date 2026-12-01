@@ -1,6 +1,6 @@
 # FinDoc
 
-**Status: early development (milestone M7). Bills are added, safety-checked, read, masked, classified, extracted and checked against dated GST rules; the review screen comes next.**
+**Status: early development (milestone M8). Add bills, see every check with its source highlighted on the bill, fix fields, confirm, and track totals on the dashboard. Reports and Ask FinDoc come next.**
 
 FinDoc is a free, open-source bill and invoice checker that runs entirely on your own computer. It reads GST invoices and bills — PDFs, scans and phone photos — verifies every amount, GST rate, GSTIN and fee, flags errors and duplicates, and turns everything into clean reports ready for filing or your CA. No servers, no shared database, no telemetry.
 
@@ -59,6 +59,7 @@ uv run pytest                         # tests
 uv run ruff check . && uv run mypy    # lint + types
 cd frontend && npm ci && npm run dev  # UI on :5173, proxies /api to :8000
 uv run python -m evals.generator all  # build fake sample + golden bills
+uv run python scripts/dev_fake_ai.py  # UI development: samples answered by a stand-in AI (no key)
 ```
 
 `samples/` holds 20 fake bills for the demo. See [evals/README.md](evals/README.md).

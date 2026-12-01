@@ -293,3 +293,19 @@ def test_no_model_available_means_needs_manual(tmp_path: Path) -> None:
         worker(c).run_pending()
         d = c.get("/api/documents").json()[0]
         assert d["status"] == "needs_manual" and "type the key fields" in d["status_reason"]
+
+
+def test_food_gst_printed_as_halves_counts_as_found() -> None:
+    from datetime import date
+
+    from backend.core.schemas import LineItem
+
+    bill = FoodBill(
+        platform="QuickBite", restaurant_name="R", order_id="QB1", bill_date=date(2026, 1, 1),
+        items=[LineItem(description="x", amount=34900)], item_total=34900, food_gst=1746,
+        food_gst_rate=Decimal(5), total=36646,
+    )  # fmt: skip
+    text = (
+        "Item Total Rs. 349.00\nCGST (2.5%) Rs. 8.73\nSGST (2.5%) Rs. 8.73\nGrand Total Rs. 366.46"
+    )
+    assert ground_confidence(bill, text, {"food_gst": 0.97})["food_gst"] == 0.97

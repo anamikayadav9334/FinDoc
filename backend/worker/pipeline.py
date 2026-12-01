@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from backend.adapters.db.models import Check, Document, Extraction, Page, PiiVault
+from backend.adapters.db.models import Bill, Check, Document, Extraction, Page, PiiVault
 from backend.adapters.llm.prompts import load_prompt
 from backend.adapters.llm.router import LlmUnavailable
 from backend.adapters.llm.router import Request as LlmRequest
@@ -66,6 +66,7 @@ class DocStatus:
     CHECKING = "checking"
     READY = "ready"  # all checks pass, every key field confident: one-click confirm
     NEEDS_REVIEW = "needs_review"
+    CONFIRMED = "confirmed"
     UNSUPPORTED = "unsupported"
     NEEDS_MANUAL = "needs_manual"
     RECEIVED = "received"  # passed every step that exists so far (M2: intake only)
@@ -84,6 +85,7 @@ class DocStatus:
             NEEDS_MANUAL,
             READY,
             NEEDS_REVIEW,
+            CONFIRMED,
         }  # fmt: skip
     )
 
@@ -367,14 +369,19 @@ def step_extract(ctx: StepContext, session: Session, doc: Document) -> StepOutco
     return StepOutcome()
 
 
-def _bill_of(extraction: Extraction, doc_type: str | None) -> FoodBill | GstInvoice:
+def bill_from_json(fields_json: str, doc_type: str | None) -> FoodBill | GstInvoice:
     model = FoodBill if doc_type == "food_delivery" else GstInvoice
-    return model.model_validate_json(extraction.fields_json)
+    return model.model_validate_json(fields_json)
 
 
-def _history(session: Session, doc: Document) -> ListHistory:
-    """Earlier bills this one is compared with, in upload order. Exact file repeats and
-    bills already found to be duplicates are counted once (left out)."""
+def _bill_of(extraction: Extraction, doc_type: str | None) -> FoodBill | GstInvoice:
+    return bill_from_json(extraction.fields_json, doc_type)
+
+
+def history_for(session: Session, doc: Document) -> ListHistory:
+    """Earlier bills this one is compared with, in upload order, using the user's
+    confirmed values where they exist. Exact file repeats and bills already found to be
+    duplicates are counted once (left out)."""
     duplicates = set(
         session.scalars(
             select(Check.document_id).where(Check.rule_id == "duplicate", Check.result == "fail")
@@ -392,7 +399,17 @@ def _history(session: Session, doc: Document) -> ListHistory:
         )
         .order_by(Document.id)
     ).all()
-    return ListHistory([_bill_of(e, d.doc_type) for d, e in rows if d.id not in duplicates])
+    confirmed = {
+        b.document_id: b.fields_json
+        for b in session.scalars(select(Bill).where(Bill.document_id < doc.id))
+    }
+    return ListHistory(
+        [
+            bill_from_json(confirmed.get(d.id, e.fields_json), d.doc_type)
+            for d, e in rows
+            if d.id not in duplicates
+        ]
+    )
 
 
 def step_validate(ctx: StepContext, session: Session, doc: Document) -> StepOutcome:
@@ -404,7 +421,7 @@ def step_validate(ctx: StepContext, session: Session, doc: Document) -> StepOutc
         return StepOutcome(DocStatus.NEEDS_MANUAL, "No extracted fields to check.")
     bill = _bill_of(extraction, doc.doc_type)
     ruleset = load_ruleset(ctx.settings.rules_dir, doc.doc_type)
-    results = run_checks(bill, ruleset, _history(session, doc), ctx.settings.home_state)
+    results = run_checks(bill, ruleset, history_for(session, doc), ctx.settings.home_state)
     session.execute(delete(Check).where(Check.document_id == doc.id))
     for r in results:
         session.add(

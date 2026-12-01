@@ -13,6 +13,7 @@ const PILLS: Record<DocStatus, { label: string; tone: "success" | "warning" | "n
   checking: { label: "Checking", tone: "neutral" },
   ready: { label: "All correct", tone: "success" },
   needs_review: { label: "Needs review", tone: "warning" },
+  confirmed: { label: "Confirmed", tone: "success" },
   received: { label: "Received", tone: "success" },
   rejected: { label: "Rejected", tone: "warning" },
   duplicate_file: { label: "Duplicate", tone: "neutral" },

@@ -28,6 +28,7 @@ export type DocStatus =
   | "checking"
   | "ready"
   | "needs_review"
+  | "confirmed"
   | "received"
   | "rejected"
   | "duplicate_file"
@@ -43,6 +44,7 @@ export const TERMINAL: ReadonlySet<string> = new Set([
   "needs_manual",
   "ready",
   "needs_review",
+  "confirmed",
 ]);
 
 export type DocumentOut = {
@@ -109,3 +111,107 @@ export async function deleteDocument(id: number): Promise<void> {
   const res = await fetch(`/api/documents/${id}`, { method: "DELETE" });
   if (!res.ok && res.status !== 404) throw new Error(`Delete failed (${res.status})`);
 }
+
+// ---------------------------------------------------------------- review (M8)
+
+export type CheckRow = {
+  rule_id: string;
+  rule_version: number;
+  result: "pass" | "warn" | "fail";
+  message: string;
+  expected: string;
+  actual: string;
+  dismissed: boolean;
+  overcharge_paise: number | null;
+};
+
+export type Box = { page_no: number; box: [number, number, number, number] };
+
+export type BillFields = Record<string, unknown>;
+
+export type ReviewData = {
+  document: {
+    id: number;
+    filename: string;
+    status: DocStatus;
+    status_reason: string;
+    doc_type: "food_delivery" | "gst_invoice" | "unsupported" | null;
+    is_synthetic: boolean;
+    source: string;
+  };
+  fields: BillFields | null;
+  confidence: Record<string, number>;
+  review_confidence: number;
+  highlights: Record<string, Box[]>;
+  checks: CheckRow[];
+  pages: {
+    page_no: number;
+    width: number;
+    height: number;
+    has_image: boolean;
+    text_source: string;
+    ocr_confidence: number | null;
+    hard_scan: boolean;
+    masked_text: string;
+  }[];
+  corrections: number;
+};
+
+export type BillRow = {
+  id: number;
+  filename: string;
+  status: DocStatus;
+  status_reason: string;
+  doc_type: string | null;
+  vendor: string | null;
+  platform: string | null;
+  bill_no: string | null;
+  bill_date: string | null;
+  total: number | null;
+  problems: number;
+  overcharge_paise: number;
+  notes: number;
+  is_synthetic: boolean;
+  top_issue?: string;
+};
+
+export type Dashboard = {
+  month: string;
+  spent: number;
+  bills: number;
+  food_bills: number;
+  fees: number;
+  gst: number;
+  gst_on_invoices: number;
+  fee_breakdown: { label: string; paise: number }[];
+  overcharge_paise: number;
+  overcharge_bills: number;
+  needs_check: BillRow[];
+  needs_check_total: number;
+  waiting: number;
+  recent: BillRow[];
+};
+
+const post = (url: string, body: unknown) =>
+  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export const getReview = (id: number) => fetch(`/api/documents/${id}/review`).then((r) => json<ReviewData>(r));
+
+export type FieldsIn = { doc_type?: string | null; fields?: BillFields | null; dismissed?: string[] };
+
+export const recheck = (id: number, body: FieldsIn) =>
+  post(`/api/documents/${id}/recheck`, body).then((r) => json<CheckRow[]>(r));
+
+export const confirmBill = (id: number, body: FieldsIn) =>
+  post(`/api/documents/${id}/confirm`, body).then((r) => json<ReviewData>(r));
+
+export const listBills = (params: Record<string, string> = {}) =>
+  fetch(`/api/bills?${new URLSearchParams(params)}`).then((r) => json<BillRow[]>(r));
+
+export const getDashboard = () => fetch("/api/dashboard").then((r) => json<Dashboard>(r));
+
+export const bulkConfirm = (ids: number[]) =>
+  post("/api/documents/bulk-confirm", { ids }).then((r) => json<{ confirmed: number[]; skipped: number[] }>(r));
+
+export const bulkDelete = (ids: number[]) =>
+  post("/api/documents/bulk-delete", { ids }).then((r) => json<{ deleted: number[] }>(r));

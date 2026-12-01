@@ -74,6 +74,7 @@ markers = ["full_pipeline: run every pipeline step (with a fake AI model)"]
 "evals/generator/*.py" = ["E501"]
 "evals/*.py" = ["E501"]
 "backend/tests/*.py" = ["E501"]
+"scripts/*.py" = ["E501"]
 
 [tool.uv]
 # RapidOCR depends on opencv-python, which needs GUI libraries (libGL) missing in

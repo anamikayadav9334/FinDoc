@@ -6,11 +6,12 @@ Tables are added milestone by milestone; each change ships a new Alembic migrati
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Dialect,
     Float,
@@ -250,4 +251,62 @@ class Check(Base):
     message: Mapped[str] = mapped_column(Text, nullable=False)
     expected: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     actual: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    dismissed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )  # "Not a problem"
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
+
+
+class Bill(Base):
+    """Confirmed bill header: the only source for reports and Ask FinDoc."""
+
+    __tablename__ = "bills"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    doc_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    vendor: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    platform: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    order_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
+    bill_no: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    bill_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    subtotal: Mapped[int] = mapped_column(Integer, nullable=False)  # paise
+    fees: Mapped[int] = mapped_column(Integer, nullable=False)
+    tax: Mapped[int] = mapped_column(Integer, nullable=False)
+    discount: Mapped[int] = mapped_column(Integer, nullable=False)
+    total: Mapped[int] = mapped_column(Integer, nullable=False)
+    fields_json: Mapped[str] = mapped_column(Text, nullable=False)
+    confirmed_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
+
+
+class BillLine(Base):
+    """Items and charges of a confirmed bill (money in paise)."""
+
+    __tablename__ = "bill_lines"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    bill_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("bills.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    description: Mapped[str] = mapped_column(String(255), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    gst_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class Correction(Base):
+    """A field the user changed, kept to make future checks better (no personal data)."""
+
+    __tablename__ = "corrections"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    field: Mapped[str] = mapped_column(String(64), nullable=False)
+    model_value: Mapped[str] = mapped_column(Text, nullable=False)
+    user_value: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utcnow, nullable=False)
