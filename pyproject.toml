@@ -25,6 +25,9 @@ dependencies = [
     "en-core-web-sm",
     "litellm==1.69.3",
     "pyyaml==6.0.4",
+    "reportlab==4.2.5",
+    "openpyxl==3.1.5",
+    "sqlglot==26.0.1",
 ]
 
 [project.scripts]
@@ -36,7 +39,6 @@ dev = [
     "httpx==0.28.1",
     "ruff==0.8.6",
     "mypy==1.14.1",
-    "reportlab==4.2.5",
 ]
 
 [build-system]
@@ -62,7 +64,7 @@ exclude = ["backend/tests/"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pypdfium2.*", "rapidocr_onnxruntime.*", "pillow_heif.*", "yaml.*"]
+module = ["pypdfium2.*", "rapidocr_onnxruntime.*", "pillow_heif.*", "yaml.*", "openpyxl.*", "reportlab.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -75,6 +77,13 @@ markers = ["full_pipeline: run every pipeline step (with a fake AI model)"]
 "evals/*.py" = ["E501"]
 "backend/tests/*.py" = ["E501"]
 "scripts/*.py" = ["E501"]
+# SQL text, report sheet definitions and help answers read better on one line.
+"backend/api/reports.py" = ["E501"]
+"backend/api/ask.py" = ["E501"]
+"backend/core/reports/build.py" = ["E501"]
+"backend/core/ask/route.py" = ["E501"]
+"backend/core/ask/dates.py" = ["E501"]
+"backend/adapters/db/migrations/versions/*.py" = ["E501"]
 
 [tool.uv]
 # RapidOCR depends on opencv-python, which needs GUI libraries (libGL) missing in

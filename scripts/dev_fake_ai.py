@@ -45,6 +45,35 @@ def _rupees(fields: dict[str, Any]) -> dict[str, Any]:
     return out | {"confidence": {"total": 0.98}}
 
 
+ASK_SQL = [
+    (
+        "overcharge",
+        "SELECT bill_date, vendor, bill_no, message FROM v_issues WHERE result = 'fail' AND status = 'open' ORDER BY bill_date DESC",
+    ),
+    (
+        "vendor",
+        "SELECT vendor, bills, total_paise FROM v_vendors ORDER BY total_paise DESC LIMIT 5",
+    ),
+    ("gst", "SELECT SUM(gst_paise) AS gst_paise, COUNT(*) AS bills FROM v_tax"),
+    (
+        "fee",
+        "SELECT platform, COUNT(*) AS orders, SUM(delivery_fee_paise + platform_fee_paise + packaging_paise + extra_charges_paise) AS fees_paise FROM v_fees GROUP BY platform",
+    ),
+    (
+        "food",
+        "SELECT SUM(total_paise) AS spent_paise, COUNT(*) AS bills FROM v_bills WHERE doc_type = 'food_delivery'",
+    ),
+]
+
+
+def _ask_sql(question: str) -> str:
+    """Stand-in for the model: picks a query by keyword (dates are ignored here)."""
+    for word, sql in ASK_SQL:
+        if word in question:
+            return sql
+    return "SELECT SUM(total_paise) AS spent_paise, COUNT(*) AS bills FROM v_bills"
+
+
 class SampleLabelAI:
     def __init__(self) -> None:
         self.labels = [
@@ -55,7 +84,10 @@ class SampleLabelAI:
         content = kw["messages"][1]["content"]
         text = content if isinstance(content, str) else content[0]["text"]
         doc = re.sub(r"\s", "", text.rsplit('"""', 2)[-2])
-        if text.startswith("# Classify"):
+        if text.startswith("# Ask FinDoc"):
+            q = text.rsplit('"""', 2)[-2].lower()
+            answer = {"sql": _ask_sql(q)}
+        elif text.startswith("# Classify"):
             answer: dict[str, Any] = {"doc_type": "gst_invoice", "confidence": 0.6}
         else:
             lab = next((lb for lb in self.labels

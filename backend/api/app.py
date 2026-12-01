@@ -21,8 +21,10 @@ from backend.adapters.db.engine import (
 )
 from backend.adapters.llm.router import LlmRouter
 from backend.adapters.storage.local import LocalStorage
+from backend.api.ask import router as ask_router
 from backend.api.documents import router as documents_router
 from backend.api.llm import router as llm_router
+from backend.api.reports import router as reports_router
 from backend.api.review import router as review_router
 from backend.config import Mode, Settings, apply_overrides, get_settings
 from backend.startup import check_bind, ensure_data_dirs, run_startup_checks
@@ -91,6 +93,8 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
     app.include_router(review_router)  # before /documents/{id} routes (bulk-* paths)
     app.include_router(documents_router)
     app.include_router(llm_router)
+    app.include_router(reports_router)
+    app.include_router(ask_router)
 
     def effective_settings(request: Request) -> Settings:
         settings: Settings = request.app.state.effective_settings()

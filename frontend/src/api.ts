@@ -215,3 +215,43 @@ export const bulkConfirm = (ids: number[]) =>
 
 export const bulkDelete = (ids: number[]) =>
   post("/api/documents/bulk-delete", { ids }).then((r) => json<{ deleted: number[] }>(r));
+
+// ---------------------------------------------------------------- reports + Ask (M9)
+
+type Money = number;
+export type Report = {
+  period: { start: string; end: string; label: string };
+  totals: { bills: number; spent: Money; fees: Money; tax: Money; overcharge: Money };
+  monthly: { month: string; bills: number; spent: Money; subtotal: Money; fees: Money; tax: Money; discount: Money; change: number | null }[];
+  fees_by_platform: { platform: string; orders: number; delivery: Money; delivery_gst: Money; platform_fee: Money; platform_gst: Money; packaging: Money; extra: Money; total: Money }[];
+  gst_by_month: { month: string; taxable: Money; cgst: Money; sgst: Money; igst: Money; gst: Money }[];
+  gst_by_vendor: { vendor: string; gstin: string | null; bills: number; taxable: Money; cgst: Money; sgst: Money; igst: Money; gst: Money }[];
+  gst_problems: { bill_id: number; bill_date: string; vendor: string; bill_no: string | null; rule_id: string; message: string; status: string }[];
+  vendors: { vendor: string; doc_type: string; bills: number; total: Money; avg: Money; tax: Money }[];
+  issues: { bill_id: number; bill_date: string; vendor: string; bill_no: string | null; rule_id: string; result: string; status: string; message: string }[];
+  months_available: string[];
+};
+
+export const getReport = (month: string) =>
+  fetch(`/api/reports${month ? `?month=${encodeURIComponent(month)}` : ""}`).then((r) => json<Report>(r));
+
+export const exportUrl = (kind: "export.xlsx" | "summary.pdf" | "ca-pack.zip", month: string) =>
+  `/api/reports/${kind}${month ? `?month=${encodeURIComponent(month)}` : ""}`;
+
+export type AskAnswer = {
+  id: number;
+  route: "data" | "help" | "out_of_scope";
+  status: string;
+  headline: string;
+  columns: string[];
+  rows: string[][];
+  sql: string;
+  resolved?: string;
+  confirmed_bills?: number;
+  truncated?: boolean;
+  beta: boolean;
+};
+
+export const askQuestion = (question: string) => post("/api/ask", { question }).then((r) => json<AskAnswer>(r));
+export const sendFeedback = (id: number, feedback: "helpful" | "wrong") =>
+  post(`/api/ask/${id}/feedback`, { feedback }).then((r) => json<{ status: string }>(r));

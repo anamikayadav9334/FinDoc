@@ -844,3 +844,77 @@ a:hover {
 .table--compact td:first-child .cell-input {
   min-width: 180px;
 }
+
+/* ---- Ask FinDoc ---- */
+.ask {
+  max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.chip {
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.bubble {
+  align-self: flex-end;
+  max-width: 80%;
+  background: var(--neutral-bg);
+  border-radius: 12px 12px 2px 12px;
+  padding: 12px 16px;
+}
+.answer__headline {
+  font-size: var(--fs-body-lg);
+  line-height: 1.55;
+}
+.answer__table {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  margin-top: 0;
+}
+.sql {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  padding: 10px 14px;
+}
+.sql summary {
+  cursor: pointer;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--neutral-text);
+}
+.sql .code {
+  margin: 10px 0 0;
+  white-space: pre-wrap;
+}
+.ask__form {
+  display: flex;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+.ask__form input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  padding: 0 14px;
+  font: inherit;
+}

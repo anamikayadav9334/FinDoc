@@ -10,9 +10,11 @@ import "./app.css";
 import { fetchStatus, type AppStatus } from "./api";
 import { AppShell } from "./components/AppShell";
 import { Placeholder } from "./pages/Placeholder";
+import { AskPage } from "./pages/Ask";
 import { BillsPage } from "./pages/Bills";
 import { DashboardPage } from "./pages/Dashboard";
 import { LandingPage } from "./pages/Landing";
+import { ReportsPage } from "./pages/Reports";
 import { ReviewPage } from "./pages/Review";
 import { UploadPage } from "./pages/Upload";
 
@@ -43,29 +45,8 @@ function App() {
           <Route path="upload" element={<UploadPage />} />
           <Route path="bills" element={<BillsPage />} />
           <Route path="bills/:id" element={<ReviewPage />} />
-          <Route
-            path="reports"
-            element={
-              <Placeholder
-                title="Reports"
-                subtitle="Monthly summary, fees breakdown, GST summary and top vendors."
-                emptyTitle="No confirmed bills"
-                emptyText="Reports are built only from bills you've confirmed."
-                taxNote
-              />
-            }
-          />
-          <Route
-            path="ask"
-            element={
-              <Placeholder
-                title="Ask FinDoc"
-                subtitle="Ask a question about your confirmed bills."
-                emptyTitle="Nothing to ask about yet"
-                emptyText="Confirm a few bills first, then ask things like “How much did I spend on delivery fees last month?”"
-              />
-            }
-          />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="ask" element={<AskPage />} />
           <Route
             path="settings"
             element={
