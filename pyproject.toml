@@ -28,6 +28,7 @@ dependencies = [
     "reportlab==4.2.5",
     "openpyxl==3.1.5",
     "sqlglot==26.0.1",
+    "argon2-cffi==23.1.0",
 ]
 
 [project.scripts]
@@ -80,6 +81,7 @@ markers = ["full_pipeline: run every pipeline step (with a fake AI model)"]
 # SQL text, report sheet definitions and help answers read better on one line.
 "backend/api/reports.py" = ["E501"]
 "backend/api/ask.py" = ["E501"]
+"backend/api/settings_api.py" = ["E501"]
 "backend/core/reports/build.py" = ["E501"]
 "backend/core/ask/route.py" = ["E501"]
 "backend/core/ask/dates.py" = ["E501"]

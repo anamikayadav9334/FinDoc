@@ -1,6 +1,6 @@
 # FinDoc
 
-**Status: early development (milestone M9). Add bills, review every check, confirm, see reports, export Excel / PDF / a CA pack, and ask questions about your confirmed bills. Setup wizard, modes and privacy controls come next.**
+**Status: early development (milestone M10). Guided setup, three privacy modes, optional PIN lock, auto-delete of originals, daily backups and one-click delete-everything. Accuracy numbers and the v0.1 release come next.**
 
 FinDoc is a free, open-source bill and invoice checker that runs entirely on your own computer. It reads GST invoices and bills — PDFs, scans and phone photos — verifies every amount, GST rate, GSTIN and fee, flags errors and duplicates, and turns everything into clean reports ready for filing or your CA. No servers, no shared database, no telemetry.
 

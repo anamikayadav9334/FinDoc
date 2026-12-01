@@ -10,11 +10,15 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
+from dataclasses import replace
 from datetime import timedelta
+from typing import Any
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from backend.adapters import crypto
 from backend.adapters.db.models import Document, Job, utcnow
 from backend.worker.pipeline import (
     DONE,
@@ -26,6 +30,7 @@ from backend.worker.pipeline import (
 )
 
 log = logging.getLogger("findoc.worker")
+HOUSEKEEPING_EVERY_S = 3600.0
 
 
 class JobStatus:
@@ -46,9 +51,12 @@ class Worker:
         ctx: StepContext,
         threads: int = 1,
         poll_interval: float = 0.5,
+        settings_fn: Any = None,
     ) -> None:
         self.sessions = sessions
         self.ctx = ctx
+        self.settings_fn = settings_fn  # effective settings (Settings screen > .env)
+        self._last_housekeeping = 0.0
         self.threads = threads
         self.poll_interval = poll_interval
         self._stop = threading.Event()
@@ -88,6 +96,11 @@ class Worker:
 
     def _loop(self) -> None:
         while not self._stop.is_set():
+            if not crypto.ready():  # locked: encrypted data can't be read or written
+                self._wake.wait(self.poll_interval)
+                self._wake.clear()
+                continue
+            self.housekeeping()
             try:
                 job_id = self.claim()
             except Exception:
@@ -100,6 +113,25 @@ class Worker:
             self.run_job(job_id)
 
     # ------------------------------------------------------------------ work
+
+    def housekeeping(self, force: bool = False) -> None:
+        """Auto-delete old originals and take the daily backup, at most once an hour."""
+        if not force and time.monotonic() - self._last_housekeeping < HOUSEKEEPING_EVERY_S:
+            return
+        self._last_housekeeping = time.monotonic()
+        from backend.worker.housekeeping import daily_backup, purge_originals
+
+        settings = self.settings_fn() if self.settings_fn else self.ctx.settings
+        try:
+            purge_originals(self.sessions, self.ctx.storage, settings)
+            daily_backup(settings)
+        except Exception:
+            log.exception("housekeeping failed")
+
+    def _context(self) -> StepContext:
+        if self.settings_fn is None:
+            return self.ctx
+        return replace(self.ctx, settings=self.settings_fn())
 
     def claim(self) -> int | None:
         """Atomically take the oldest runnable job (single UPDATE ... RETURNING)."""
@@ -154,7 +186,7 @@ class Worker:
             doc.status = running_status
             s.commit()
 
-            outcome = fn(self.ctx, s, doc)
+            outcome = fn(self._context(), s, doc)
 
             if outcome.stop_status is not None:
                 self._finish(s, job, doc, outcome.stop_status, outcome.reason)
@@ -175,12 +207,25 @@ class Worker:
         job.last_error = ""
         s.commit()
 
+    @property
+    def running(self) -> bool:
+        return bool(self._threads)
+
     def _handle_failure(self, job_id: int, exc: Exception) -> None:
         with self.sessions.begin() as s:
             job = s.get(Job, job_id)
             if job is None:
                 return
             doc = s.get(Document, job.document_id)
+            if not crypto.ready():
+                # Locked mid-job (PIN auto-lock): not a failure. Wait for the unlock.
+                job.status = JobStatus.QUEUED
+                job.attempts = max(0, job.attempts - 1)
+                job.last_error = ""
+                if doc is not None:
+                    doc.status = DocStatus.QUEUED
+                    doc.status_reason = "Waiting for FinDoc to be unlocked."
+                return
             # Error type only: messages may quote file contents.
             job.last_error = f"{type(exc).__name__} at step {job.step}"
             if job.attempts >= self.ctx.settings.job_max_attempts:

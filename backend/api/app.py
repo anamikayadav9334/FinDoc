@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,13 +14,17 @@ from fastapi.responses import FileResponse
 
 from backend import __version__
 from backend.adapters import crypto
+from backend.adapters.db.backup import apply_pending_restore, make_backup
 from backend.adapters.db.engine import (
     make_engine,
     make_sessionmaker,
+    migrations_current,
     read_setting_overrides,
     run_migrations,
     session_scope,
 )
+from backend.adapters.db.models import Setting
+from backend.adapters.keystore import KeyStore
 from backend.adapters.llm.router import LlmRouter
 from backend.adapters.storage.local import LocalStorage
 from backend.api.ask import router as ask_router
@@ -26,6 +32,9 @@ from backend.api.documents import router as documents_router
 from backend.api.llm import router as llm_router
 from backend.api.reports import router as reports_router
 from backend.api.review import router as review_router
+from backend.api.security import COOKIE, LockState, install_lock_middleware
+from backend.api.security import router as auth_router
+from backend.api.settings_api import router as settings_router
 from backend.config import Mode, Settings, apply_overrides, get_settings
 from backend.startup import check_bind, ensure_data_dirs, run_startup_checks
 from backend.worker.pipeline import StepContext
@@ -57,7 +66,22 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ensure_data_dirs(base_settings)
-        crypto.configure(crypto.load_or_create_key(base_settings.key_file))
+        data_dir, db_path = base_settings.findoc_data_dir, base_settings.db_path
+        apply_pending_restore(db_path, data_dir)  # a restore chosen in Settings
+        if db_path.exists():
+            probe = make_engine(base_settings.db_url)
+            try:
+                if not migrations_current(probe, base_settings.db_url):
+                    make_backup(db_path, data_dir, "before-update")  # backed up before migrating
+            finally:
+                probe.dispose()
+        keystore = KeyStore(data_dir)
+        if keystore.has_pin():
+            crypto.clear()  # starts locked: the PIN unlocks the data key
+        else:
+            crypto.configure(keystore.load_plain())
+        app.state.lock = LockState(keystore, base_settings.idle_lock_minutes)
+        app.state.base_settings = base_settings
         run_migrations(base_settings.db_url)
         engine = make_engine(base_settings.db_url)
         sessions = make_sessionmaker(engine)
@@ -76,20 +100,34 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
             sessions,
             StepContext(settings=base_settings, storage=app.state.storage, llm=app.state.llm),
             threads=base_settings.worker_threads,
+            settings_fn=effective,
         )
         app.state.worker = worker
         if base_settings.worker_autostart:
             worker.start()
         else:
             worker.recover()
+
+        async def auto_lock() -> None:
+            while True:
+                await asyncio.sleep(30)
+                app.state.lock.expire_idle()
+
+        locker = asyncio.create_task(auto_lock())
         try:
             yield
         finally:
+            locker.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await locker
             worker.stop()
             shutdown_sandbox()
             engine.dispose()
 
     app = FastAPI(title="FinDoc", version=__version__, lifespan=lifespan)
+    install_lock_middleware(app)
+    app.include_router(auth_router)
+    app.include_router(settings_router)
     app.include_router(review_router)  # before /documents/{id} routes (bulk-* paths)
     app.include_router(documents_router)
     app.include_router(llm_router)
@@ -107,12 +145,19 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
     @app.get("/api/status")
     def status(request: Request) -> dict[str, Any]:
         s = effective_settings(request)
+        lock: LockState = request.app.state.lock
+        with request.app.state.sessions() as session:
+            row = session.get(Setting, "setup_done")
         return {
             "version": __version__,
             "mode": s.findoc_mode.value,
             **MODE_LABELS[s.findoc_mode],
             "data_dir": str(s.findoc_data_dir),
             "checks": [c.as_dict() for c in request.app.state.startup_checks],
+            "setup_done": bool(row and row.value == "1"),
+            "pin_set": lock.pin_set,
+            "locked": lock.pin_set and not lock.valid(request.cookies.get(COOKIE)),
+            "pin_required": s.findoc_auth.value == "on" and not lock.pin_set,
         }
 
     if dist.is_dir():

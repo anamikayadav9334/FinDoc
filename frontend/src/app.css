@@ -918,3 +918,224 @@ a:hover {
   padding: 0 14px;
   font: inherit;
 }
+
+/* ---- M10: setup, mode cards, settings, lock ---- */
+.setup {
+  min-height: 100vh;
+  padding: 40px var(--space-2);
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.setup__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.setup__card {
+  padding: clamp(20px, 4vw, 36px);
+  gap: 20px;
+}
+.setup__list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: var(--fs-body-lg);
+  line-height: 1.55;
+}
+.setup__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--fs-small);
+}
+.stepper li {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  color: var(--neutral-text);
+}
+.stepper .stepper__done {
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-weight: 600;
+}
+.stepper .stepper__now {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.check-box {
+  background: var(--neutral-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.check-box .small {
+  flex-basis: 100%;
+}
+.mode-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.mode-card {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  cursor: pointer;
+}
+.mode-card:hover {
+  border-color: var(--accent);
+}
+.mode-card--on {
+  border: 2px solid var(--accent);
+  background: var(--accent-tint);
+}
+.mode-card:focus-within {
+  box-shadow: var(--focus-ring);
+}
+.mode-card__kicker {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+.mode-card__badge {
+  align-self: flex-start;
+  background: var(--accent);
+  color: var(--on-accent);
+  letter-spacing: 0.04em;
+}
+.mode-card__title {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+}
+.mode-card__body {
+  color: var(--neutral-text);
+  line-height: 1.5;
+}
+.mode-card__meta {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+.check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.check-row input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+}
+.provider {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  padding: 12px 14px;
+}
+.inline-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.inline-field label {
+  flex: 0 0 240px;
+}
+.inline-field input,
+.inline-field select {
+  min-height: var(--touch);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 12px;
+  font: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+.inline-field input {
+  width: 140px;
+}
+.pin-box {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+.backup-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lock {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+}
+.lock__card {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  align-items: center;
+}
+.lock__card input {
+  width: 100%;
+  min-height: var(--touch);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 18px;
+  text-align: center;
+  letter-spacing: 0.2em;
+}
+.lock__card .btn {
+  width: 100%;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+.inline-field label {
+  flex: 0 1 240px;
+}
+.inline-field select,
+.inline-field input,
+.filter select {
+  max-width: 100%;
+  min-width: 0;
+}

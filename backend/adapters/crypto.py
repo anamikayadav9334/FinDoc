@@ -72,6 +72,17 @@ def configure(key: bytes) -> None:
         _cipher = Cipher(key)
 
 
+def clear() -> None:
+    """Forget the key (app locked): encrypted values can't be read or written."""
+    global _cipher
+    with _lock:
+        _cipher = None
+
+
+def ready() -> bool:
+    return _cipher is not None
+
+
 def current() -> Cipher:
     if _cipher is None:
         raise KeyUnavailable("encryption key not loaded")

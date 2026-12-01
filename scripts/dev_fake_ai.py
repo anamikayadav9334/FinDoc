@@ -84,7 +84,9 @@ class SampleLabelAI:
         content = kw["messages"][1]["content"]
         text = content if isinstance(content, str) else content[0]["text"]
         doc = re.sub(r"\s", "", text.rsplit('"""', 2)[-2])
-        if text.startswith("# Ask FinDoc"):
+        if text.startswith("# Connection test"):
+            answer = {"ok": True, "words": 9}
+        elif text.startswith("# Ask FinDoc"):
             q = text.rsplit('"""', 2)[-2].lower()
             answer = {"sql": _ask_sql(q)}
         elif text.startswith("# Classify"):

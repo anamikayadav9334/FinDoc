@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     review_confidence: float = Field(default=0.85, ge=0, le=1)
     rules_dir: Path = Path("./rules")
     prompts_dir: Path = Path("./prompts")
+    idle_lock_minutes: float = Field(default=15, gt=0)  # PIN auto-lock
     home_state: str = "29"  # GST state code of your business; used when a buyer GSTIN is missing
     update_check: bool = False
 
@@ -119,6 +120,7 @@ DB_OVERRIDABLE: frozenset[str] = frozenset(
         "llm_strong_model",
         "llm_provider_policy",
         "paid_api_confirmed_at",
+        "home_state",
         "monthly_spend_cap_inr",
         "retention_days",
         "review_confidence",

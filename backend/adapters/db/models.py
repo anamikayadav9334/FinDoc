@@ -93,6 +93,7 @@ class Document(Base):
         Integer, ForeignKey("documents.id", ondelete="SET NULL"), nullable=True
     )
     source: Mapped[str] = mapped_column(String(16), nullable=False)  # upload | sample
+    original_deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         UtcDateTime(), default=utcnow, nullable=False, index=True
     )

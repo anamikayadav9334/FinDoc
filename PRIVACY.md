@@ -24,4 +24,10 @@ Real bills are never sent to a free-tier AI key; the app refuses before sending.
 
 **Logs** (`findoc-data/logs/`, kept 14 days) hold bill ids, never bill text; phone numbers, emails, UPI IDs and card numbers are scrubbed from every line as a safety net.
 
+**PIN lock (optional):** with a PIN, the encryption key is itself locked by a key derived from your PIN (Argon2id); the plain key file is removed, so a stolen laptop can't decrypt personal details. FinDoc locks after 15 minutes idle and wipes the key from memory; wrong PINs are slowed down. Forgetting the PIN means the encrypted data can't be recovered.
+
+**Deleting:** original files are auto-deleted after 90 days (or right after you confirm a bill). *Delete everything* in Settings removes every bill, file, result, cache entry, log and backup, compacts the database and switches to a new encryption key.
+
+**Backups:** a copy of the database is kept for each of the last 7 days in `findoc-data/backups/` (personal details inside stay encrypted).
+
 API keys live only in `.env` or a key file readable only by you, never in the database, logs or Git.

@@ -1,6 +1,10 @@
 export type CheckResult = { name: string; result: "pass" | "warn" | "fail"; message: string };
 
 export type AppStatus = {
+  setup_done: boolean;
+  pin_set: boolean;
+  locked: boolean;
+  pin_required: boolean;
   version: string;
   mode: "demo" | "private_real" | "real_paid";
   banner: string;
@@ -80,11 +84,16 @@ export type UploadResult = {
 };
 
 async function json<T>(res: Response): Promise<T> {
+  if (res.status === 401) window.dispatchEvent(new Event("findoc:locked"));
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
       const body = (await res.json()) as { detail?: unknown };
       if (typeof body.detail === "string") detail = body.detail;
+      else if (body.detail && typeof body.detail === "object" && "message" in body.detail) {
+        const d = body.detail as { message: string; reasons?: string[] };
+        detail = [d.message, ...(d.reasons ?? [])].join(" ");
+      }
     } catch {
       /* keep the generic message */
     }
@@ -255,3 +264,63 @@ export type AskAnswer = {
 export const askQuestion = (question: string) => post("/api/ask", { question }).then((r) => json<AskAnswer>(r));
 export const sendFeedback = (id: number, feedback: "helpful" | "wrong") =>
   post(`/api/ask/${id}/feedback`, { feedback }).then((r) => json<{ status: string }>(r));
+
+// ---------------------------------------------------------------- setup, settings, PIN (M10)
+
+export type Mode = "demo" | "private_real" | "real_paid";
+
+export type SetupCheck = {
+  ram_gb: number;
+  ollama: boolean;
+  api_key: string | null;
+  recommended: Mode;
+  why: string;
+  setup_done: boolean;
+  pin_set: boolean;
+  data_dir: string;
+};
+
+export type SettingsView = {
+  mode: Mode;
+  paid_confirmed_at: string | null;
+  api_key: string | null;
+  providers: { tier: number; model: string; policy: string; local: boolean; ready: boolean }[];
+  monthly_spend_cap_inr: number;
+  retention_days: number;
+  home_state: string;
+  states: { code: string; name: string }[];
+  review_confidence: number;
+  pin_set: boolean;
+  idle_lock_minutes: number;
+  auth: string;
+  bind: string;
+  data_dir: string;
+  data_size_bytes: number;
+  usage: { paid_spend_paise: number; local_calls: number; cache_hits: number };
+  rules: Record<string, string>;
+  backups: { name: string; size: number }[];
+};
+
+const put = (url: string, body: unknown) =>
+  fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export const setupCheck = () => fetch("/api/setup/check").then((r) => json<SetupCheck>(r));
+export const setupComplete = (mode: Mode, paid_confirmed: boolean) =>
+  post("/api/setup/complete", { mode, paid_confirmed }).then((r) => json<{ status: string }>(r));
+export const getSettings = () => fetch("/api/settings").then((r) => json<SettingsView>(r));
+export const saveSettings = (body: Partial<{ mode: Mode; paid_confirmed: boolean; monthly_spend_cap_inr: number; retention_days: number; home_state: string }>) =>
+  put("/api/settings", body).then((r) => json<SettingsView>(r));
+export const testAi = () => post("/api/llm/test", {}).then((r) => json<{ ok: boolean; model: string; policy: string }>(r));
+export const unlock = (pin: string) => post("/api/auth/unlock", { pin }).then((r) => json<{ status: string }>(r));
+export const lockNow = () => post("/api/auth/lock", {}).then((r) => json<{ status: string }>(r));
+export const setPin = (newPin: string, current?: string) =>
+  post("/api/auth/pin", { new: newPin, current: current ?? null }).then((r) => json<{ status: string }>(r));
+export const removePin = (pin: string) =>
+  fetch("/api/auth/pin", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) }).then((r) =>
+    json<{ status: string }>(r),
+  );
+export const deleteEverything = (pin?: string) =>
+  post("/api/data/delete-all", { confirm: "DELETE", pin: pin || null }).then((r) => json<{ status: string }>(r));
+export const backupNow = () => post("/api/backups", {}).then((r) => json<{ name: string }>(r));
+export const restoreBackup = (name: string) =>
+  post(`/api/backups/${encodeURIComponent(name)}/restore`, {}).then((r) => json<{ status: string; message: string }>(r));

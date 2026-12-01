@@ -22,6 +22,7 @@ from backend.adapters.db.models import (
     Document,
     Extraction,
     Page,
+    utcnow,
 )
 from backend.adapters.rules_files import load_ruleset
 from backend.config import Settings
@@ -175,7 +176,9 @@ def recheck(request: Request, doc_id: int, body: FieldsIn) -> list[dict[str, Any
         return _sorted_checks([_check_out(r, r.rule_id in body.dismissed) for r in results])
 
 
-def _confirm(s: Session, doc: Document, body: FieldsIn, settings: Settings) -> None:
+def _confirm(
+    s: Session, doc: Document, body: FieldsIn, settings: Settings, storage: Any = None
+) -> None:
     current, _ = _current_fields(s, doc)
     doc_type = body.doc_type or doc.doc_type
     if doc_type not in ("food_delivery", "gst_invoice"):
@@ -249,6 +252,10 @@ def _confirm(s: Session, doc: Document, body: FieldsIn, settings: Settings) -> N
             details=json.dumps({"edited": body.fields is not None}),
         )
     )
+    if settings.retention_days == 0 and storage is not None:
+        from backend.worker.housekeeping import delete_original
+
+        delete_original(s, storage, doc, utcnow())  # "delete right after I confirm"
 
 
 @router.post("/documents/{doc_id}/confirm")
@@ -257,7 +264,7 @@ def confirm(request: Request, doc_id: int, body: FieldsIn) -> dict[str, Any]:
         doc = _doc_or_404(s, doc_id)
         if doc.status not in REVIEWABLE:
             raise HTTPException(409, "This bill isn't ready to confirm yet.")
-        _confirm(s, doc, body, _settings(request))
+        _confirm(s, doc, body, _settings(request), request.app.state.storage)
         s.commit()
     return review(request, doc_id)
 
@@ -273,7 +280,7 @@ def bulk_confirm(request: Request, body: Ids) -> dict[str, Any]:
             if doc is None or doc.status != DocStatus.READY:
                 skipped.append(doc_id)
                 continue
-            _confirm(s, doc, FieldsIn(), settings)
+            _confirm(s, doc, FieldsIn(), settings, request.app.state.storage)
             done.append(doc_id)
         s.commit()
     return {"confirmed": done, "skipped": skipped}
