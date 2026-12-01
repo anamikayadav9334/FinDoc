@@ -1,0 +1,114 @@
+{
+  "set": "golden (smoke)",
+  "bills": 40,
+  "model": "gemini/gemini-3.1-flash-lite",
+  "run_at": "2026-12-01T13:19:37+00:00",
+  "prompt_versions": {
+    "extract_food": "extract_food_v1",
+    "extract_gst": "extract_gst_v1",
+    "ask_sql": "ask_sql_v1"
+  },
+  "rules_versions": {
+    "food_delivery": "2025.09.22-1",
+    "gst_invoice": "2017.07.01-1"
+  },
+  "reading": {
+    "key_value_recall": 0.98,
+    "by_render": {
+      "pdf_image": 0.978,
+      "pdf_text": 1.0,
+      "photo": 0.957
+    }
+  },
+  "masking": {
+    "personal_values": 162,
+    "leaked": 0,
+    "leaks_by_kind": {
+      "name": 0,
+      "phone": 0,
+      "email": 0,
+      "address": 0,
+      "upi": 0
+    },
+    "leak_details": []
+  },
+  "seconds_per_bill_median": {
+    "pdf_image": 5.23,
+    "pdf_text": 5.13,
+    "photo": 5.49
+  },
+  "classification_accuracy": 1.0,
+  "extraction": {
+    "bill_accuracy": 0.962,
+    "by_render": {
+      "pdf_image": 0.977,
+      "pdf_text": 0.941,
+      "photo": 0.978
+    },
+    "by_field": {
+      "bill_date": 1.0,
+      "buyer_gstin": 1.0,
+      "buyer_name": 1.0,
+      "cgst": 1.0,
+      "coupon_code": 1.0,
+      "delivery_fee": 1.0,
+      "delivery_fee_gst": 1.0,
+      "discount": 1.0,
+      "food_gst": 1.0,
+      "food_gst_rate": 1.0,
+      "igst": 1.0,
+      "invoice_date": 1.0,
+      "invoice_no": 1.0,
+      "item_total": 1.0,
+      "line_amounts": 0.923,
+      "line_count": 0.923,
+      "order_id": 1.0,
+      "packaging_fee": 1.0,
+      "platform": 1.0,
+      "platform_fee": 1.0,
+      "platform_fee_gst": 1.0,
+      "platform_fee_inclusive": 1.0,
+      "restaurant_gstin": 1.0,
+      "restaurant_name": 0.952,
+      "seller_gstin": 1.0,
+      "seller_name": 1.0,
+      "sgst": 1.0,
+      "taxable_value": 1.0,
+      "total": 1.0
+    },
+    "failures": [
+      "gst-013: tier 2 (gemini/gemini-3.1-flash-lite): Timeout (HTTP 408)"
+    ]
+  },
+  "checks": {
+    "flags_expected": 24,
+    "caught": 23,
+    "recall": 0.958,
+    "flags_raised": 29,
+    "false_alarms": 6,
+    "precision": 0.793,
+    "missed": [
+      "gst-014: duplicate expected fail, got pass"
+    ],
+    "false_alarm_details": [
+      "gst-001 (pdf_image): line_math fail",
+      "gst-001 (pdf_image): tax_math fail",
+      "gst-014 (photo): line_math fail",
+      "gst-014 (photo): tax_math fail",
+      "gst-016 (photo): line_math fail",
+      "gst-016 (photo): tax_math fail"
+    ]
+  },
+  "cost_paise_total": 0,
+  "cost_paise_per_bill": 0.0,
+  "ask": {
+    "questions": 12,
+    "same_rows_as_reference": 0.667,
+    "misses": [
+      "Top 5 vendors by total spend -> different rows",
+      "How many bills have open problems? -> different rows",
+      "Which vendor did I spend the most with? -> different rows",
+      "How many duplicate bills were found? -> different rows"
+    ]
+  }
+}

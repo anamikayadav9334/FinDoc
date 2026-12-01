@@ -285,3 +285,28 @@ def test_logs_are_redacted(tmp_path: Path) -> None:
     for h in [h for h in root.handlers if getattr(h, "_findoc", False)]:
         root.removeHandler(h)
         h.close()
+
+
+@pytest.mark.parametrize(
+    "text, name",
+    [
+        (
+            "Dolivered to:Deepa Fernandes\n105, Park Street",
+            "Deepa Fernandes",
+        ),  # golden food-118 photo
+        ("Deliveredto: Ravi Kumar", "Ravi Kumar"),
+        ("Cust0mer: Asha Rao", "Asha Rao"),
+        ("Rec1pient - Meena Iyer", "Meena Iyer"),
+    ],
+)
+def test_ocr_misread_labels_still_hide_names(text: str, name: str) -> None:
+    masked = mask_pages([text], get_detector())
+    assert name not in masked.pages[0]
+    for word in name.split():
+        assert word not in masked.pages[0]
+
+
+def test_ocr_tolerant_labels_leave_ordinary_words() -> None:
+    masked = mask_pages(["Shipping to Bangalore\nDelivery charges 48.00"], get_detector())
+    assert "Bangalore" in masked.pages[0]
+    assert "48.00" in masked.pages[0]

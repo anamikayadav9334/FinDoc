@@ -19,3 +19,4 @@ findoc-data-dev/
 
 # Personal Claude Code settings (permissions on this Mac only)
 .claude/settings.local.json
+findoc-data-shots/

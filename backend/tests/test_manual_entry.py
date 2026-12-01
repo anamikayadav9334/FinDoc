@@ -28,7 +28,10 @@ def test_manual_entry_for_unreadable_bill(tmp_path: Path) -> None:
         sid = c.get("/api/samples").json()[1]["id"]
         doc_id = c.post(f"/api/samples/{sid}/process").json()["id"]
         worker(c).run_pending()
-        assert c.get(f"/api/documents/{doc_id}/review").json()["fields"] is None
+        draft = c.get(f"/api/documents/{doc_id}/review").json()
+        assert draft["prefilled"] and draft["fields"]["total"] > 0  # rules-only draft
+        # A pre-filled draft is never confirmed as-is: the user must send the checked fields.
+        assert c.post(f"/api/documents/{doc_id}/confirm", json={}).status_code == 422
         typed = {
             "seller_name": "Typed Traders", "seller_gstin": "27AAPFU0939F1ZV", "buyer_name": "Me",
             "invoice_no": "T/1", "invoice_date": "2026-11-02", "taxable_value": 100000,

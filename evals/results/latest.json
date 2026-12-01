@@ -1,0 +1,104 @@
+{
+  "set": "golden",
+  "bills": 300,
+  "model": "gemini/gemini-3.1-flash-lite",
+  "run_at": "2026-12-01T12:57:21+00:00",
+  "prompt_versions": {
+    "extract_food": "extract_food_v1",
+    "extract_gst": "extract_gst_v1",
+    "ask_sql": "ask_sql_v1"
+  },
+  "rules_versions": {
+    "food_delivery": "2025.09.22-1",
+    "gst_invoice": "2017.07.01-1"
+  },
+  "reading": {
+    "key_value_recall": 0.968,
+    "by_render": {
+      "pdf_image": 0.967,
+      "pdf_text": 1.0,
+      "photo": 0.93
+    }
+  },
+  "masking": {
+    "personal_values": 1204,
+    "leaked": 0,
+    "leaks_by_kind": {
+      "name": 0,
+      "phone": 0,
+      "email": 0,
+      "address": 0,
+      "upi": 0
+    },
+    "leak_details": [],
+    "note": "Re-measured on the same 300 bills after the OCR-tolerant name-label fix (before: 1 leak, food-118 photo, 'Dolivered to')."
+  },
+  "seconds_per_bill_median": {
+    "pdf_image": 5.26,
+    "pdf_text": 5.13,
+    "photo": 5.38
+  },
+  "classification_accuracy": 1.0,
+  "extraction": {
+    "bill_accuracy": 0.98,
+    "by_render": {
+      "pdf_image": 0.965,
+      "pdf_text": 1.0,
+      "photo": 0.969
+    },
+    "by_field": {
+      "bill_date": 1.0,
+      "buyer_gstin": 0.98,
+      "buyer_name": 0.993,
+      "cgst": 1.0,
+      "coupon_code": 1.0,
+      "delivery_fee": 1.0,
+      "delivery_fee_gst": 1.0,
+      "discount": 1.0,
+      "food_gst": 1.0,
+      "food_gst_rate": 1.0,
+      "igst": 1.0,
+      "invoice_date": 0.993,
+      "invoice_no": 0.98,
+      "item_total": 1.0,
+      "line_amounts": 0.943,
+      "line_count": 0.957,
+      "order_id": 1.0,
+      "packaging_fee": 1.0,
+      "platform": 1.0,
+      "platform_fee": 1.0,
+      "platform_fee_gst": 1.0,
+      "platform_fee_inclusive": 1.0,
+      "restaurant_gstin": 1.0,
+      "restaurant_name": 0.96,
+      "seller_gstin": 0.966,
+      "seller_name": 0.899,
+      "sgst": 1.0,
+      "taxable_value": 0.987,
+      "total": 1.0
+    },
+    "failures": [
+      "gst-123: tier 2 (gemini/gemini-3.1-flash-lite): field seller_name: Input should be a valid string"
+    ]
+  },
+  "checks": {
+    "flags_expected": 181,
+    "caught": 178,
+    "recall": 0.983,
+    "flags_raised": 213,
+    "false_alarms": 35,
+    "precision": 0.836
+  },
+  "cost_paise_total": 0,
+  "cost_paise_per_bill": 0.0,
+  "ask": {
+    "questions": 12,
+    "same_rows_as_reference": 0.667,
+    "misses": [
+      "Top 5 vendors by total spend -> different rows",
+      "How many bills have open problems? -> different rows",
+      "Which vendor did I spend the most with? -> LlmUnavailable",
+      "How many duplicate bills were found? -> LlmUnavailable"
+    ]
+  }
+}

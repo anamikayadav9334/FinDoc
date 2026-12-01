@@ -43,6 +43,11 @@ class Settings(BaseSettings):
 
     llm_tier1_model: str = "ollama/qwen2.5:7b"
     llm_main_model: str = ""  # empty: chosen by mode (see adapters/llm/providers.py)
+    # Private mode's main model (local only). Empty: the default local vision model.
+    # Small machines can use a smaller model, e.g. ollama/phi3 on 8 GB RAM.
+    llm_private_model: str = ""
+    # Context window asked of local models; Ollama's small default would cut long bills.
+    llm_local_context: int = Field(default=8192, ge=2048, le=131072)
     llm_strong_model: str = ""  # tier 3, used only when tier 2 output fails; empty: none
     # Data policy per provider prefix: local | paid | free_hosted. Hosted providers are
     # free_hosted unless listed as paid here AND the paid-key confirmation is recorded.
@@ -117,6 +122,7 @@ DB_OVERRIDABLE: frozenset[str] = frozenset(
         "findoc_mode",
         "llm_tier1_model",
         "llm_main_model",
+        "llm_private_model",
         "llm_strong_model",
         "llm_provider_policy",
         "paid_api_confirmed_at",

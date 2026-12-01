@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getDashboard, type Dashboard } from "../api";
 import { FeeBar, IssueRow, OutcomePill, StatCard, TaxNote, billTitle } from "../components/Bits";
-import { docTypeLabel, inr, inr0, monthLabel, niceDate } from "../format";
+import { docTypeLabel, inr, monthLabel, niceDate } from "../format";
 
 export function DashboardPage() {
   const [data, setData] = useState<Dashboard | null>(null);
@@ -61,11 +61,11 @@ export function DashboardPage() {
       <section aria-label="Summary" className="stat-row">
         <StatCard
           label="Total spent"
-          value={inr0(data.spent)}
+          value={inr(data.spent)}
           note={`${data.bills} bill${data.bills === 1 ? "" : "s"} · ${data.food_bills} food order${data.food_bills === 1 ? "" : "s"}`}
         />
-        <StatCard label="Fees paid" value={inr0(data.fees)} note="Delivery, platform, packaging" />
-        <StatCard label="GST paid" value={inr0(data.gst)} note={`${inr0(data.gst_on_invoices)} on GST invoices`} />
+        <StatCard label="Fees paid" value={inr(data.fees)} note="Delivery, platform, packaging" />
+        <StatCard label="GST paid" value={inr(data.gst)} note={`${inr(data.gst_on_invoices)} on GST invoices`} />
         <StatCard
           label="Possible overcharges"
           value={inr(data.overcharge_paise)}

@@ -149,6 +149,9 @@ export type ReviewData = {
     source: string;
   };
   fields: BillFields | null;
+  /** Fields filled by plain rules because the AI couldn't read the bill; check each. */
+  prefilled: string[];
+  prefill_warning: string;
   confidence: Record<string, number>;
   review_confidence: number;
   highlights: Record<string, Box[]>;

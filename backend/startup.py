@@ -77,13 +77,19 @@ def check_ai(settings: Settings) -> CheckResult:
     """Configured AI: key present for hosted models, Ollama reachable for local ones.
     Only Ollama (on this computer) is contacted; hosted providers are not called here."""
     from backend.adapters.llm.providers import LOCAL_PREFIXES, tiers
-    from backend.adapters.llm.router import _ollama_reachable
+    from backend.adapters.llm.router import ollama_models
 
     problems = []
     for p in tiers(settings).values():
         if p.prefix in LOCAL_PREFIXES:
-            if p.tier == 2 and not _ollama_reachable(settings.ollama_url):
+            if p.tier != 2:
+                continue
+            pulled = ollama_models(settings.ollama_url)
+            name = p.model.split("/", 1)[1]
+            if pulled is None:
                 problems.append(f"Ollama isn't running at {settings.ollama_url}. Start Ollama.")
+            elif name not in pulled:
+                problems.append(f"Model {name} isn't downloaded. Run: ollama pull {name}")
         elif not p.api_key:
             problems.append(f"No API key for {p.model}. Add it to .env.")
     if problems:

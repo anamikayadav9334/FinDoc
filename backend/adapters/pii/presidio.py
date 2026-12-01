@@ -43,9 +43,45 @@ ENTITY_TO_KIND = {
 }
 
 NAME_WORD = r"[A-Z][A-Za-z.'\-]+"
-PERSON_LABELS = (
-    r"customer(?:\s+name)?|delivered\s+to|deliver(?:ing)?\s+to|attn|attention|contact(?:\s+person)?"
-    r"|name|ordered\s+by|recipient|ship\s+to|consignee|guest|dear|hi"
+# Characters OCR commonly confuses, so "Dolivered to" or "Cust0mer" still count as labels.
+_OCR_LOOKALIKES = {
+    "e": "[eoc]",
+    "o": "[o0e]",
+    "i": "[il1|]",
+    "l": "[li1|]",
+    "s": "[s5]",
+    "t": "[tf]",
+}
+
+
+def _ocr_tolerant(label: str) -> str:
+    """'delivered to' -> a pattern that survives one-letter OCR swaps and lost spaces."""
+    words = []
+    for word in label.split():
+        if len(word) < 5:  # short words ("to", "by") stay exact to avoid false matches
+            words.append(re.escape(word))
+        else:
+            words.append(word[0] + "".join(_OCR_LOOKALIKES.get(c, re.escape(c)) for c in word[1:]))
+    return r"\s*".join(words)
+
+
+PERSON_LABELS = "|".join(
+    [
+        _ocr_tolerant(w)
+        for w in (
+            "delivered to",
+            "delivering to",
+            "deliver to",
+            "customer name",
+            "customer",
+            "ordered by",
+            "recipient",
+            "consignee",
+            "attention",
+            "contact person",
+        )
+    ]  # fmt: skip
+    + [r"attn", r"contact", r"name", r"ship\s*to", r"guest", r"dear", r"hi"]
 )
 LABELED_NAME = re.compile(
     rf"(?i:\b(?:{PERSON_LABELS}))\s*[:\-]?\s*(?P<name>{NAME_WORD}(?:[ \t]+{NAME_WORD}){{0,3}})"

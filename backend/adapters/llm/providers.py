@@ -15,7 +15,8 @@ class Policy(StrEnum):
 
 
 LOCAL_PREFIXES = {"ollama", "ollama_chat"}
-DEFAULT_HOSTED_MODEL = "gemini/gemini-2.5-flash"
+DEFAULT_HOSTED_MODEL = "gemini/gemini-2.5-flash"  # Real + paid: price known, spend cap exact
+DEFAULT_DEMO_MODEL = "gemini/gemini-3.1-flash-lite"  # Demo: larger free quota
 DEFAULT_LOCAL_VISION_MODEL = "ollama/qwen2.5vl:7b"
 
 
@@ -71,14 +72,15 @@ def _api_key(prefix: str, settings: Settings) -> str | None:
 
 
 def main_model(settings: Settings) -> str:
+    if settings.findoc_mode is Mode.PRIVATE_REAL:
+        return settings.llm_private_model or settings.llm_main_model or DEFAULT_LOCAL_VISION_MODEL
     if settings.llm_main_model:
         return settings.llm_main_model
-    if settings.findoc_mode is Mode.PRIVATE_REAL:
-        return DEFAULT_LOCAL_VISION_MODEL
-    if settings.findoc_mode is Mode.DEMO and not (
-        settings.gemini_api_key or settings.openai_api_key
-    ):
-        return settings.llm_tier1_model  # no key: run the demo on the local model
+    if settings.findoc_mode is Mode.DEMO:
+        if settings.gemini_api_key:
+            return DEFAULT_DEMO_MODEL
+        if not settings.openai_api_key:
+            return settings.llm_tier1_model  # no key: run the demo on the local model
     return DEFAULT_HOSTED_MODEL
 
 

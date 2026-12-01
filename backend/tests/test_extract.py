@@ -292,7 +292,15 @@ def test_no_model_available_means_needs_manual(tmp_path: Path) -> None:
         c.post(f"/api/samples/{sid}/process")
         worker(c).run_pending()
         d = c.get("/api/documents").json()[0]
-        assert d["status"] == "needs_manual" and "type the key fields" in d["status_reason"]
+        assert d["status"] == "needs_manual" and "filled in" in d["status_reason"]
+        # The AI was down, so plain rules pre-filled the form from the bill text.
+        label = json.loads((REPO / "samples" / "labels" / "food-001.json").read_text())["fields"]
+        r = c.get(f"/api/documents/{d['id']}/review").json()
+        assert {"total", "item_total", "order_id", "bill_date"} <= set(r["prefilled"])
+        for key in ("total", "item_total", "order_id", "restaurant_gstin"):
+            assert r["fields"][key] == label[key], key
+        assert all(r["confidence"][k] < r["review_confidence"] for k in r["prefilled"])
+        assert r["checks"] == []  # nothing is checked or confirmed until the user confirms
 
 
 def test_food_gst_printed_as_halves_counts_as_found() -> None:

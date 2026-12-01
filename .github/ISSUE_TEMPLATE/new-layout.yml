@@ -1,0 +1,15 @@
+name: New bill layout
+description: A bill or invoice layout FinDoc reads wrongly
+labels: [new-layout]
+body:
+  - type: markdown
+    attributes:
+      value: "**Synthetic bills only.** Recreate the layout with fake data (see docs/adding-a-bill-type.md); never upload a real bill."
+  - type: input
+    id: kind
+    attributes: {label: Bill type, placeholder: "e.g. GST invoice from a POS system, food-delivery app bill"}
+    validations: {required: true}
+  - type: textarea
+    id: wrong
+    attributes: {label: What is read wrongly?, description: "Which fields, and what FinDoc read vs what is printed."}
+    validations: {required: true}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -25,6 +26,7 @@ from backend.adapters.db.engine import (
 )
 from backend.adapters.db.models import Setting
 from backend.adapters.keystore import KeyStore
+from backend.adapters.llm.providers import main_model
 from backend.adapters.llm.router import LlmRouter
 from backend.adapters.storage.local import LocalStorage
 from backend.api.ask import router as ask_router
@@ -36,7 +38,7 @@ from backend.api.security import COOKIE, LockState, install_lock_middleware
 from backend.api.security import router as auth_router
 from backend.api.settings_api import router as settings_router
 from backend.config import Mode, Settings, apply_overrides, get_settings
-from backend.startup import check_bind, ensure_data_dirs, run_startup_checks
+from backend.startup import CheckResult, check_ai, check_bind, ensure_data_dirs, run_startup_checks
 from backend.worker.pipeline import StepContext
 from backend.worker.runner import Worker
 from backend.worker.sandbox import shutdown as shutdown_sandbox
@@ -54,6 +56,22 @@ MODE_LABELS: dict[Mode, dict[str, str]] = {
         "data_goes": "Masked text goes to your paid AI provider.",
     },
 }
+
+
+AI_CHECK_TTL_S = 15.0
+
+
+def live_checks(request: Request, settings: Settings) -> list[CheckResult]:
+    """Startup checks, with the AI check re-run for the current mode (cached briefly):
+    the mode can change in Settings, and Ollama can be started or stopped at any time."""
+    state = request.app.state
+    now = time.monotonic()
+    cached = getattr(state, "ai_check", None)
+    key = (settings.findoc_mode, main_model(settings), settings.ollama_url)
+    if cached is None or cached[0] != key or now - cached[1] > AI_CHECK_TTL_S:
+        cached = (key, now, check_ai(settings))
+        state.ai_check = cached
+    return [cached[2] if c.name == "ai" else c for c in state.startup_checks]
 
 
 def create_app(settings: Settings | None = None, frontend_dist: Path | None = None) -> FastAPI:
@@ -153,7 +171,7 @@ def create_app(settings: Settings | None = None, frontend_dist: Path | None = No
             "mode": s.findoc_mode.value,
             **MODE_LABELS[s.findoc_mode],
             "data_dir": str(s.findoc_data_dir),
-            "checks": [c.as_dict() for c in request.app.state.startup_checks],
+            "checks": [c.as_dict() for c in live_checks(request, s)],
             "setup_done": bool(row and row.value == "1"),
             "pin_set": lock.pin_set,
             "locked": lock.pin_set and not lock.valid(request.cookies.get(COOKIE)),

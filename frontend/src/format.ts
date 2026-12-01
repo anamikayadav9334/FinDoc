@@ -1,18 +1,23 @@
 const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 });
-const INR0 = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 /** Money on bills: ₹ with two decimals, Indian digit grouping. */
 export const inr = (paise: number | null | undefined) => (paise == null ? "—" : INR.format(paise / 100));
-/** Rounded rupees for headline totals. */
-export const inr0 = (paise: number) => INR0.format(Math.round(paise / 100));
 
 export const paiseToRupees = (paise: number | null | undefined) => (paise == null ? "" : (paise / 100).toFixed(2));
 
-/** "1,234.50" or "₹1234.5" -> 123450. Returns null if not a number. */
+/** Typed amount -> paise, with string maths only (no floats).
+ * Accepts "1,234.50", "₹1234.5", "Rs. 99/-", "1,23,456", "INR 45". More than two decimals
+ * ("8.125") are rounded half-up to the paisa, as the backend does. Returns null if unclear. */
 export function rupeesToPaise(text: string): number | null {
-  const cleaned = text.replace(/[₹,\s]/g, "").replace(/^rs\.?/i, "");
-  if (cleaned === "" || !/^-?\d+(\.\d{0,2})?$/.test(cleaned)) return null;
-  return Math.round(parseFloat(cleaned) * 100);
+  let s = text.trim().replace(/[\u2212\u2013]/g, "-");
+  s = s.replace(/₹|\binr\b|\brs\.?|\/-/gi, "").replace(/[,\s]/g, "");
+  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(s);
+  if (!m || (m[2] === "" && !m[3])) return null;
+  const [, sign, whole, frac = ""] = m;
+  let paise = Number(whole || "0") * 100 + Number((frac + "00").slice(0, 2));
+  if (frac.length > 2 && Number(frac[2]) >= 5) paise += 1;
+  if (!Number.isSafeInteger(paise)) return null;
+  return sign ? -paise : paise;
 }
 
 export function niceDate(iso: string | null | undefined, withYear = true) {

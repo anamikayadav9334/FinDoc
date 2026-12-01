@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { exportUrl, getReport, type Report } from "../api";
 import { FeeBar, StatCard, TaxNote } from "../components/Bits";
-import { inr, inr0, monthLabel, niceDate } from "../format";
+import { inr, monthLabel, niceDate } from "../format";
 
 export function ReportsPage() {
   const [month, setMonth] = useState("");
@@ -58,9 +58,9 @@ export function ReportsPage() {
       ) : (
         <>
           <section aria-label="Totals" className="stat-row">
-            <StatCard label="Total spent" value={inr0(t.spent)} note={`${t.bills} confirmed bill${t.bills === 1 ? "" : "s"}`} />
-            <StatCard label="Fees paid" value={inr0(t.fees)} note="Delivery, platform, packaging, extras" />
-            <StatCard label="GST paid" value={inr0(t.tax)} note="Food, fees and invoices" />
+            <StatCard label="Total spent" value={inr(t.spent)} note={`${t.bills} confirmed bill${t.bills === 1 ? "" : "s"}`} />
+            <StatCard label="Fees paid" value={inr(t.fees)} note="Delivery, platform, packaging, extras" />
+            <StatCard label="GST paid" value={inr(t.tax)} note="Food, fees and invoices" />
             <StatCard
               label="Possible overcharges"
               value={inr(t.overcharge)}

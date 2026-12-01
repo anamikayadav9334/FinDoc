@@ -312,7 +312,7 @@ export function ReviewPage() {
         setDraft(t && d.fields ? toDraft(t, d.fields) : null);
         setChecks(d.checks);
         setDismissed(d.checks.filter((c) => c.dismissed).map((c) => c.rule_id));
-        setEditing(d.document.status === "needs_manual" && !d.fields);
+        setEditing(d.document.status === "needs_manual" && (!d.fields || d.prefilled.length > 0));
         setErrors([]);
       })
       .catch((e: Error) => setError(e.message));
@@ -442,6 +442,15 @@ export function ReviewPage() {
                   Not a problem
                 </button>
               </div>
+            </div>
+          )}
+
+          {status === "needs_manual" && data.prefilled.length > 0 && (
+            <div className="callout callout--warning" role="status">
+              <strong>Pre-filled without AI: please check.</strong> {data.document.status_reason} Fields marked{" "}
+              <span className="pill pill--warning pill--tiny">Check</span> were read from the bill text; blank ones
+              weren't found. Compare each with the original, then confirm.
+              {data.prefill_warning && <div style={{ marginTop: 8 }}>{data.prefill_warning}</div>}
             </div>
           )}
 

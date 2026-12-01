@@ -265,6 +265,8 @@ class LlmRouter:
             kwargs["api_key"] = provider.api_key
         if provider.api_base:
             kwargs["api_base"] = provider.api_base
+        if provider.prefix in LOCAL_PREFIXES:
+            kwargs["num_ctx"] = settings.llm_local_context  # Ollama's default would truncate
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
         last: Exception | None = None
@@ -431,3 +433,19 @@ def _ollama_reachable(url: str) -> bool:
             return bool(r.status == 200)
     except Exception:
         return False
+
+
+def ollama_models(url: str) -> set[str] | None:
+    """Models pulled into the local Ollama ("qwen2.5:7b", ...), or None if it isn't running."""
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/tags", timeout=1.5) as r:
+            data = json.loads(r.read())
+    except Exception:
+        return None
+    names: set[str] = set()
+    for m in data.get("models", []):
+        name = str(m.get("name", ""))
+        names.add(name)
+        if name.endswith(":latest"):
+            names.add(name.removesuffix(":latest"))
+    return names

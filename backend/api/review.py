@@ -96,6 +96,19 @@ def _current_fields(s: Session, doc: Document) -> tuple[dict[str, Any] | None, d
     return None, confidence
 
 
+def _prefill_draft(
+    s: Session, doc: Document
+) -> tuple[dict[str, Any] | None, dict[str, float], str]:
+    """Fields pre-filled by rules when the AI couldn't read the bill (never confirmed alone)."""
+    ex = s.scalar(
+        select(Extraction).where(Extraction.document_id == doc.id, Extraction.status == "prefill")
+    )
+    if ex is None:
+        return None, {}, ""
+    warnings = [n for n in ex.notes.split("; ") if "rupees" in n]
+    return json.loads(ex.fields_json), json.loads(ex.confidence_json), " ".join(warnings)
+
+
 def _run(
     s: Session, doc: Document, bill: FoodBill | GstInvoice, settings: Settings
 ) -> list[CheckResult]:
@@ -118,12 +131,17 @@ def review(request: Request, doc_id: int) -> dict[str, Any]:
     with request.app.state.sessions() as s:
         doc = _doc_or_404(s, doc_id)
         fields, confidence = _current_fields(s, doc)
+        prefilled: list[str] = []
+        warning = ""
+        if fields is None:
+            fields, confidence, warning = _prefill_draft(s, doc)
+            prefilled = sorted(confidence)
         pages = list(
             s.scalars(select(Page).where(Page.document_id == doc_id).order_by(Page.page_no))
         )
         page_data = [{"page_no": p.page_no, "lines": json.loads(p.lines_json)} for p in pages]
         boxes: dict[str, Any] = {}
-        if fields and doc.doc_type in ("food_delivery", "gst_invoice"):
+        if fields and not prefilled and doc.doc_type in ("food_delivery", "gst_invoice"):
             boxes = highlights(bill_from_json(json.dumps(fields), doc.doc_type), page_data)
         checks = [
             _check_out(c) for c in s.scalars(select(Check).where(Check.document_id == doc_id))
@@ -142,6 +160,8 @@ def review(request: Request, doc_id: int) -> dict[str, Any]:
                 "source": doc.source,
             },  # fmt: skip
             "fields": fields,
+            "prefilled": prefilled,  # non-empty: a rules-only draft the user must check
+            "prefill_warning": warning,
             "confidence": confidence,
             "review_confidence": _settings(request).review_confidence,
             "highlights": boxes,

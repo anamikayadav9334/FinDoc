@@ -1,0 +1,16 @@
+name: GST or fee rule change
+description: A GST rate, fee rule or effective date that is wrong or has changed
+labels: [rules]
+body:
+  - type: input
+    id: rule
+    attributes: {label: Rule, placeholder: "e.g. delivery_fee_gst in rules/food_delivery.yaml"}
+    validations: {required: true}
+  - type: textarea
+    id: change
+    attributes: {label: What should it be?, description: "New rate or condition and the date it applies from."}
+    validations: {required: true}
+  - type: input
+    id: source
+    attributes: {label: Official source, description: "Link to the CBIC notification or circular."}
+    validations: {required: true}

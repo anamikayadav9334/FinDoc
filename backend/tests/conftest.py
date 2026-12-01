@@ -22,5 +22,9 @@ def _limit_pipeline(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPa
 def _ignore_real_env_file(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests never read the developer's real .env (it may hold API keys)."""
     monkeypatch.setitem(Settings.model_config, "env_file", None)
-    for name in ("GEMINI_API_KEY", "OPENAI_API_KEY"):
-        monkeypatch.delenv(name, raising=False)
+    # LiteLLM loads .env into os.environ on import, so drop every setting it may have set.
+    import os
+
+    for name in list(os.environ):
+        if name.startswith(("FINDOC_", "LLM_", "OLLAMA_")) or name.endswith("_API_KEY"):
+            monkeypatch.delenv(name, raising=False)

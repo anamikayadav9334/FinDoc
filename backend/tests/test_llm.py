@@ -395,3 +395,35 @@ def test_connection_test_and_usage_api(tmp_path: Path) -> None:
         providers = c.get("/api/llm/providers").json()
         assert {p["tier"] for p in providers} >= {1, 2}
         assert all("key" not in json.dumps(p).replace("has_key", "") for p in providers)
+
+
+def test_private_model_setting_only_applies_in_private_mode() -> None:
+    from backend.adapters.llm.providers import (
+        DEFAULT_DEMO_MODEL,
+        DEFAULT_LOCAL_VISION_MODEL,
+        main_model,
+    )
+
+    def s(**kw: Any) -> Settings:
+        return Settings(_env_file=None, **kw)  # type: ignore[call-arg]
+
+    assert (
+        main_model(s(findoc_mode="private_real", llm_private_model="ollama/phi3")) == "ollama/phi3"
+    )
+    assert main_model(s(findoc_mode="private_real")) == DEFAULT_LOCAL_VISION_MODEL
+    demo = s(findoc_mode="demo", gemini_api_key="k", llm_private_model="ollama/phi3")
+    assert main_model(demo) == DEFAULT_DEMO_MODEL
+
+
+def test_local_models_get_context_size_hosted_do_not(env: dict[str, Any]) -> None:
+    t = FakeTransport()
+    router = make(env, t, ollama=True, findoc_mode="private_real",
+                  llm_private_model="ollama/phi3", llm_local_context=4096)  # fmt: skip
+    router.complete(req(tier=2, use_cache=False))
+    assert t.calls[-1]["model"] == "ollama/phi3"
+    assert t.calls[-1]["num_ctx"] == 4096
+
+    t2 = FakeTransport()
+    router = make(env, t2, ollama=False, **PAID)
+    router.complete(req(use_cache=False))
+    assert "num_ctx" not in t2.calls[-1]

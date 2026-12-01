@@ -1,0 +1,56 @@
+name: Evals
+
+on:
+  pull_request:
+  schedule:
+    - cron: "30 21 * * *" # nightly, 03:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # Fake bills only, so a free-tier key is allowed (README: "Trying it out?").
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.5.11"
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: ocr-models-v1
+      - name: Build the golden set
+        run: uv run python -m evals.generator golden
+      - name: Smoke eval (pull requests)
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then
+            uv run python -m evals.run_evals --smoke --rpm 12 --check-baseline evals/results/baseline-smoke.json
+          else
+            echo "No GEMINI_API_KEY secret: running the evals that need no AI."
+            uv run python -m evals.run_evals --smoke --no-ai
+          fi
+      - name: Full eval (nightly / manual)
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then
+            uv run python -m evals.run_evals --rpm 12 --check-baseline evals/results/latest.json
+          else
+            uv run python -m evals.run_evals --no-ai
+          fi
+      - name: Results
+        if: always()
+        run: cat evals/results/latest*.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/

@@ -221,7 +221,7 @@ class Extraction(Base):
     document_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    status: Mapped[str] = mapped_column(String(16), nullable=False)  # ok | failed
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # ok | prefill | failed
     model: Mapped[str] = mapped_column(String(128), nullable=False, default="")
     tier: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     prompt_version: Mapped[str] = mapped_column(String(64), nullable=False, default="")

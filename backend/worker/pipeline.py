@@ -38,6 +38,7 @@ from backend.core.pipeline.intake import (
     inspect,
 )
 from backend.core.pipeline.mask import find_leaks, mask_pages
+from backend.core.pipeline.prefill import prefill
 from backend.core.rules.engine import ListHistory, run_checks
 from backend.core.schemas import SCHEMA_VERSION, FoodBill, GstInvoice
 from backend.core.schemas.extraction import (
@@ -336,10 +337,25 @@ def step_extract(ctx: StepContext, session: Session, doc: Document) -> StepOutco
     try:
         result = ctx.llm.complete(req)
     except LlmUnavailable as exc:
+        # No AI answer: pre-fill what plain rules can find, for the user to check and finish.
+        draft = prefill(doc.doc_type or "gst_invoice", text)
         session.execute(delete(Extraction).where(Extraction.document_id == doc.id))
         session.add(
-            Extraction(document_id=doc.id, status="failed", notes="; ".join(exc.reasons)[:2000])
+            Extraction(
+                document_id=doc.id,
+                status="prefill" if draft.found else "failed",
+                fields_json=json.dumps(draft.fields) if draft.found else "{}",
+                confidence_json=json.dumps({k: 0.5 for k in draft.found}),
+                notes="; ".join([*draft.warnings, *exc.reasons])[:2000],
+            )
         )
+        log.info("document %s: AI unavailable, pre-filled %d fields", doc.id, len(draft.found))
+        if draft.found:
+            return StepOutcome(
+                DocStatus.NEEDS_MANUAL,
+                f"The AI couldn't read this bill, so FinDoc filled in {len(draft.found)} fields "
+                "from the bill text. Check each one against the original and fill the rest.",
+            )
         return StepOutcome(
             DocStatus.NEEDS_MANUAL,
             "Couldn't read the fields reliably. Please type the key fields.",
