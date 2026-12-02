@@ -2,7 +2,9 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/). Rule files carry their own versions (`rules/*.yaml`), so a GST change can ship as a rules-only release.
 
-## Unreleased — fixes from testing a real Zomato bill
+## v0.1.0 — first release (2 December 2026)
+
+### Fixes from testing a real Zomato bill
 
 **Checks**
 - A single "Taxes" line (food GST + GST on fees) is checked as one figure: e.g. ₹16.89 = 5% on food (₹14.20) + 18% on the platform fee (₹2.70). No more false "wrong GST rate" alarms.
@@ -21,7 +23,7 @@ All notable changes. Versions follow [semantic versioning](https://semver.org/).
 - Rate limits, server errors and timeouts now show **Waiting for AI** and retry automatically after 1, 5, 15, 30 and 60 minutes, then fall back to the pre-filled manual form.
 - New **Try the AI again** button for bills that need manual entry (also in bulk on Bills & review).
 
-## v0.1.0 — first release
+### Everything in the first release
 
 **Reading and checking**
 - Upload PDFs, scans, phone photos and screenshots (Demo mode: the 20 fake sample bills).
