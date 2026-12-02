@@ -17,13 +17,13 @@ jobs:
       # Fake bills only, so a free-tier key is allowed (README: "Trying it out?").
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.5.11"
       - run: uv python install 3.12
       - run: uv sync --frozen
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: models
           key: ocr-models-v1
@@ -49,7 +49,7 @@ jobs:
       - name: Results
         if: always()
         run: cat evals/results/latest*.md >> "$GITHUB_STEP_SUMMARY" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: eval-results
