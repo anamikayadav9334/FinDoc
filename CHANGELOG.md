@@ -7,7 +7,7 @@ All notable changes. Versions follow [semantic versioning](https://semver.org/).
 ### Fixes from testing a real Zomato bill
 
 **Checks**
-- A single "Taxes" line (food GST + GST on fees) is checked as one figure: e.g. ₹16.89 = 5% on food (₹14.20) + 18% on the platform fee (₹2.70). No more false "wrong GST rate" alarms.
+- A single "Taxes" line (food GST + GST on fees) is checked as one figure: e.g. ₹17.70 = 5% on food (₹15.00) + 18% on the platform fee (₹2.70). No more false "wrong GST rate" alarms.
 - "Free Delivery with Gold" and similar waivers are a delivery discount: no delivery GST is due and the total adds up.
 - Restaurant slips that say GST is paid by the platform under section 9(5) are no longer flagged for missing GST.
 - Donations (e.g. Feeding India) are not counted as extra charges.
