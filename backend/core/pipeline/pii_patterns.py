@@ -83,6 +83,21 @@ class Rule:
 
 
 # Order matters for log redaction: emails before UPI handles, cards before phones.
+# A long number right after an order/bill/invoice label, a barcode label, or a platform
+# name ("Zomato[7012345678]") is an order reference, not a phone number, even when it
+# has a phone number's shape. Masking and the final leak check both use this.
+ORDER_REF = re.compile(
+    r"(?i)(?:order\s*(?:id|no\.?|number|#)|bill\s*(?:no\.?|number)|invoice\s*(?:no\.?|number|#)"
+    r"|barcode|txn\s*id|transaction\s*id|ref(?:erence)?\s*(?:no\.?|id)|zomato|swiggy|blinkit|zepto)"
+    r"\s*[:#\-\[(]*\s*(?P<num>\d[\d ]{6,22}\d)"
+)
+
+
+def order_refs(text: str) -> set[str]:
+    """Digits of every order-reference number in the text."""
+    return {digits(m.group("num")) for m in ORDER_REF.finditer(text)}
+
+
 LOG_RULES = [
     Rule("EMAIL", EMAIL),
     Rule("UPI", UPI),

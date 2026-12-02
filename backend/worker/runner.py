@@ -12,7 +12,7 @@ import logging
 import threading
 import time
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select, update
@@ -22,6 +22,7 @@ from backend.adapters import crypto
 from backend.adapters.db.models import Document, Job, utcnow
 from backend.worker.pipeline import (
     DONE,
+    AiTemporarilyDown,
     DocStatus,
     StepContext,
     final_status,
@@ -198,6 +199,31 @@ class Worker:
             s.commit()
             return True
 
+    def _wait_for_ai(self, s: Session, job: Job, doc: Document, exc: AiTemporarilyDown) -> None:
+        """AI busy or offline: try again later; after the last try, pre-fill for manual entry."""
+        from backend.worker.pipeline import ai_fallback, masked_text
+
+        delays = self.ctx.settings.ai_retry_delays_s
+        tries = job.attempts  # this run included
+        job.last_error = "AI temporarily unavailable"
+        if tries <= len(delays):
+            wait = timedelta(seconds=delays[tries - 1])
+            job.status = JobStatus.QUEUED
+            job.run_after = utcnow() + wait
+            doc.status = DocStatus.WAITING_FOR_AI
+            at = (datetime.now().astimezone() + wait).strftime("%H:%M")
+            doc.status_reason = (
+                f"The AI service is busy or unreachable. FinDoc will try again at {at} "
+                f"(try {tries} of {len(delays)})."
+            )
+            return
+        outcome = ai_fallback(s, doc, masked_text(s, doc), exc.reasons)
+        doc.status = outcome.stop_status or DocStatus.NEEDS_MANUAL
+        doc.status_reason = outcome.reason
+        job.step = DONE
+        job.status = JobStatus.DONE
+        job.last_error = ""
+
     @staticmethod
     def _finish(s: Session, job: Job, doc: Document, status: str, reason: str) -> None:
         doc.status = status
@@ -225,6 +251,9 @@ class Worker:
                 if doc is not None:
                     doc.status = DocStatus.QUEUED
                     doc.status_reason = "Waiting for FinDoc to be unlocked."
+                return
+            if isinstance(exc, AiTemporarilyDown) and doc is not None:
+                self._wait_for_ai(s, job, doc, exc)
                 return
             # Error type only: messages may quote file contents.
             job.last_error = f"{type(exc).__name__} at step {job.step}"

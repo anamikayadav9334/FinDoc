@@ -54,7 +54,10 @@
     "food_gst_rate": "5",
     "discount": 7500,
     "coupon_code": "FLAT60",
-    "total": 54770
+    "total": 54770,
+    "delivery_discount": 0,
+    "taxes_combined": false,
+    "gst_by_operator": false
   },
   "errors": [
     "wrong_gst_rate"

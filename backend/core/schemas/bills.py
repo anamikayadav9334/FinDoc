@@ -5,7 +5,8 @@ Fields hold what is PRINTED on the bill, even when it is wrong; checks happen la
 
 Food bill arithmetic convention (used by the generator and the rules engine):
     total = item_total + packaging_fee + delivery_fee + delivery_fee_gst
-            + platform_fee + platform_fee_gst + sum(extra_charges) + food_gst - discount
+            + platform_fee + platform_fee_gst + sum(extra_charges) + food_gst
+            - discount - delivery_discount
     food_gst is charged on (item_total + packaging_fee).
 """
 
@@ -38,7 +39,7 @@ class LineItem(_Strict):
 
 
 class ExtraCharge(_Strict):
-    kind: Literal["surge", "rain", "small_order", "late_night", "other"]
+    kind: Literal["surge", "rain", "small_order", "late_night", "donation", "other"]
     label: str
     amount: NonNegPaise
 
@@ -64,6 +65,12 @@ class FoodBill(_Strict):
     discount: NonNegPaise = 0
     coupon_code: str | None = None
     total: Paise
+    # A waived delivery fee ("Free Delivery with Gold"): no delivery GST is due on it.
+    delivery_discount: NonNegPaise = 0
+    # One "Taxes" line covering GST on food AND on the fees (no separate fee GST lines).
+    taxes_combined: bool = False
+    # The bill says the platform pays the GST under section 9(5) (restaurant's own slip).
+    gst_by_operator: bool = False
 
 
 class GstInvoice(_Strict):

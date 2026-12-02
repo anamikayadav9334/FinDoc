@@ -139,6 +139,7 @@ class Context:
     history: History
     home_state: str
     tolerance: int = 100
+    in_force: dict[str, RuleDef] = field(default_factory=dict)  # all rules on the bill date
 
 
 CheckFn = Callable[[Any, RuleDef, Context], CheckResult]
@@ -160,9 +161,10 @@ def run_checks(
 
     on = bill.bill_date if isinstance(bill, FoodBill) else bill.invoice_date
     tolerance = int(ruleset.defaults.get("tolerance_paise", 100))
-    ctx = Context(history=history, home_state=home_state, tolerance=tolerance)
+    in_force = ruleset.for_date(on)
+    ctx = Context(history=history, home_state=home_state, tolerance=tolerance, in_force=in_force)
     results = []
-    for rule_id, rule in ruleset.for_date(on).items():
+    for rule_id, rule in in_force.items():
         fn = _REGISTRY.get((ruleset.doc_type, rule_id))
         if fn is None:
             raise RulesError(f"no check implemented for {ruleset.doc_type}.{rule_id}")

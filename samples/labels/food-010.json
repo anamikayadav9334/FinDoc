@@ -71,7 +71,10 @@
     "food_gst_rate": "5",
     "discount": 4000,
     "coupon_code": "WELCOME100",
-    "total": 186792
+    "total": 186792,
+    "delivery_discount": 0,
+    "taxes_combined": false,
+    "gst_by_operator": false
   },
   "errors": [],
   "duplicate_of": null,

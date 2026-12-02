@@ -10,6 +10,7 @@ const PILLS: Record<DocStatus, { label: string; tone: "success" | "warning" | "n
   extracted: { label: "Fields read", tone: "success" },
   unsupported: { label: "Not supported", tone: "neutral" },
   needs_manual: { label: "Needs manual entry", tone: "warning" },
+  waiting_for_ai: { label: "Waiting for AI", tone: "neutral" },
   checking: { label: "Checking", tone: "neutral" },
   ready: { label: "All correct", tone: "success" },
   needs_review: { label: "Needs review", tone: "warning" },

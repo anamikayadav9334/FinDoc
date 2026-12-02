@@ -44,7 +44,10 @@
     "food_gst_rate": "5",
     "discount": 10000,
     "coupon_code": "FEAST20",
-    "total": 65016
+    "total": 65016,
+    "delivery_discount": 0,
+    "taxes_combined": false,
+    "gst_by_operator": false
   },
   "errors": [],
   "duplicate_of": null,
