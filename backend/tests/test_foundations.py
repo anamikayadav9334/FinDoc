@@ -102,7 +102,7 @@ def test_status_reports_mode_and_checks(client: TestClient) -> None:
     assert body["mode"] == "demo"
     assert body["banner"] == "DEMO MODE"
     names = {c["name"] for c in body["checks"]}
-    assert names == {"bind", "data_dir", "disk", "migrations", "ai", "rules"}
+    assert names == {"bind", "data_dir", "disk", "migrations", "ai", "rules", "masking"}
     assert all(c["result"] != "fail" for c in body["checks"])
 
 
@@ -135,3 +135,19 @@ def test_env_example_has_no_secrets() -> None:
         name, _, value = line.partition("=")
         if any(word in name for word in ("KEY", "SECRET", "TOKEN", "PASSWORD")):
             assert value.strip() == "", f"{name} must be empty in .env.example; put it in .env"
+
+
+def test_missing_masking_model_is_reported_at_startup(monkeypatch: pytest.MonkeyPatch) -> None:
+    import importlib.util
+
+    from backend.startup import MASKING_MODEL, check_masking_model
+
+    assert check_masking_model().result == "pass"
+    real = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name, *a: None if name == MASKING_MODEL else real(name, *a),
+    )
+    result = check_masking_model()
+    assert result.result == "fail" and "troubleshooting" in result.message

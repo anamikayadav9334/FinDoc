@@ -172,7 +172,7 @@ A new user goes from `git clone` to a checked sample bill in under 5 minutes.
 **Install (Docker, recommended)**
 
 1. Install Docker Desktop.
-2. `git clone` the repo and `cd findoc`.
+2. `git clone` the repo and `cd FinDoc`.
 3. Copy `.env.example` to `.env`. For Demo mode, paste a free API key; for Private real mode, leave keys empty.
 4. Run `docker compose up` (add `--profile local-ai` to also start Ollama and download the local models, about 10 GB; on macOS install Ollama natively instead, because Docker cannot use the Apple GPU, and set OLLAMA\_URL to http://host.docker.internal:11434).
 5. Open `http://localhost:8000`.

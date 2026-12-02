@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security problem privately
-    url: https://github.com/anamikayadav9334/findoc/security/advisories/new
+    url: https://github.com/anamikayadav9334/FinDoc/security/advisories/new
     about: Please don't open a public issue for security problems.

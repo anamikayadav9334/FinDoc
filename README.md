@@ -1,7 +1,7 @@
 # FinDoc
 
-[![CI](https://github.com/anamikayadav9334/findoc/actions/workflows/ci.yml/badge.svg)](https://github.com/anamikayadav9334/findoc/actions/workflows/ci.yml)
-[![Evals](https://github.com/anamikayadav9334/findoc/actions/workflows/evals.yml/badge.svg)](https://github.com/anamikayadav9334/findoc/actions/workflows/evals.yml)
+[![CI](https://github.com/anamikayadav9334/FinDoc/actions/workflows/ci.yml/badge.svg)](https://github.com/anamikayadav9334/FinDoc/actions/workflows/ci.yml)
+[![Evals](https://github.com/anamikayadav9334/FinDoc/actions/workflows/evals.yml/badge.svg)](https://github.com/anamikayadav9334/FinDoc/actions/workflows/evals.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
 FinDoc is a free, open-source bill and invoice checker that runs on your own computer. It reads GST invoices and bills (PDFs, scans and phone photos) and checks every amount, GST rate, GSTIN and fee. It flags errors and duplicates, then turns everything into clean reports ready for filing or for your CA. There are no servers, no shared database and no telemetry.
@@ -46,7 +46,7 @@ You need an AI key for Demo mode. A free [Google AI Studio](https://aistudio.goo
 ### Option A: Docker
 
 ```bash
-git clone https://github.com/anamikayadav9334/findoc.git && cd findoc
+git clone https://github.com/anamikayadav9334/FinDoc.git && cd FinDoc
 cp .env.example .env     # then open .env and paste your key after GEMINI_API_KEY=
 docker compose up        # add --profile local-ai to also run Ollama
 ```
@@ -62,7 +62,7 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v "$PWD/findoc-data:/dat
 You need [uv](https://docs.astral.sh/uv/) and Node 20 or later.
 
 ```bash
-git clone https://github.com/anamikayadav9334/findoc.git && cd findoc
+git clone https://github.com/anamikayadav9334/FinDoc.git && cd FinDoc
 cp .env.example .env     # paste your key after GEMINI_API_KEY=
 uv sync
 (cd frontend && npm ci && npm run build)

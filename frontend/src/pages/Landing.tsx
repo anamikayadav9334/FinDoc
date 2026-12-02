@@ -1,4 +1,4 @@
-const REPO = "https://github.com/anamikayadav9334/findoc";
+const REPO = "https://github.com/anamikayadav9334/FinDoc";
 
 /** Shown when the UI is opened without a FinDoc server behind it (e.g. the public
  * website). FinDoc itself runs on the user's own computer. */
@@ -51,7 +51,7 @@ export function LandingPage() {
 
       <section className="card landing__install" aria-labelledby="install-h">
         <h2 id="install-h">Run it on your computer</h2>
-        <pre className="code">{`git clone ${REPO}.git && cd findoc
+        <pre className="code">{`git clone ${REPO}.git && cd FinDoc
 cp .env.example .env      # add a free API key for Demo mode
 docker compose up         # then open http://localhost:8000`}</pre>
         <p className="small muted">

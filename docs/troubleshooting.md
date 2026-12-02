@@ -12,6 +12,7 @@
 | "Uploads are paused: only N MB of disk space left" | Free up at least 1 GB. Old originals are auto-deleted after 90 days (Settings → Privacy). |
 | Port 8000 in use | Set `FINDOC_PORT=8010` in `.env`. |
 | Database problem after an update | Settings → Your data → Restore a backup (the last 7 days are kept), then restart FinDoc. |
+| `uv sync` fails: "Failed to fetch … en_core_web_sm-3.8.0 … release-assets.githubusercontent.com … operation timed out", or the banner says "The English name-detection model is missing" | The masking model downloads from GitHub release files, which some networks block or which can be briefly unavailable. Retry later or on another network, or download the wheel in a browser from https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0 and run `uv pip install ./en_core_web_sm-3.8.0-py3-none-any.whl`. The Docker image already includes it. |
 | First start is slow | The English OCR model (~9 MB) downloads once on a native install. The Docker image already includes it. |
 
 Still stuck? Open an issue with the bug template. Never attach a real bill.

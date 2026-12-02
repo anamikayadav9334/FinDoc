@@ -1,11 +1,28 @@
 version: 2
+# One grouped PR per ecosystem for minor/patch updates. Major versions are skipped:
+# they need a deliberate upgrade with tests (open them by hand when ready).
 updates:
   - package-ecosystem: pip
     directory: /
     schedule: { interval: weekly }
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]

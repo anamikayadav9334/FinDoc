@@ -109,6 +109,24 @@ def check_rules(settings: Settings) -> CheckResult:
     return CheckResult("rules", "pass", f"Rules loaded ({versions}).")
 
 
+MASKING_MODEL = "en_core_web_sm"
+
+
+def check_masking_model() -> CheckResult:
+    """The spaCy model that finds names for masking. Without it no bill can be masked,
+    so say so at startup instead of failing at the masking step."""
+    import importlib.util
+
+    if importlib.util.find_spec(MASKING_MODEL) is None:
+        return CheckResult(
+            "masking",
+            "fail",
+            "The English name-detection model is missing, so bills can't be masked. "
+            "Run `uv sync` again (it downloads from GitHub); see docs/troubleshooting.md.",
+        )
+    return CheckResult("masking", "pass", "Masking model installed.")
+
+
 def run_startup_checks(engine: Engine, settings: Settings) -> list[CheckResult]:
     return [
         check_bind(settings),
@@ -117,4 +135,5 @@ def run_startup_checks(engine: Engine, settings: Settings) -> list[CheckResult]:
         check_migrations(engine, settings),
         check_ai(settings),
         check_rules(settings),
+        check_masking_model(),
     ]
