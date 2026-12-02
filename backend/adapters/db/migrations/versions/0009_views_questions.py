@@ -28,22 +28,22 @@ VIEWS = {
     "v_fees": f"""
         SELECT b.id AS bill_id, b.platform, b.vendor, b.bill_date,
                strftime('%Y-%m', b.bill_date) AS bill_month,
-               {J.format('packaging_fee')} AS packaging_paise,
-               {J.format('delivery_fee')} AS delivery_fee_paise,
-               {J.format('delivery_fee_gst')} AS delivery_fee_gst_paise,
-               {J.format('platform_fee')} AS platform_fee_paise,
-               {J.format('platform_fee_gst')} AS platform_fee_gst_paise,
+               {J.format("packaging_fee")} AS packaging_paise,
+               {J.format("delivery_fee")} AS delivery_fee_paise,
+               {J.format("delivery_fee_gst")} AS delivery_fee_gst_paise,
+               {J.format("platform_fee")} AS platform_fee_paise,
+               {J.format("platform_fee_gst")} AS platform_fee_gst_paise,
                (SELECT COALESCE(SUM(json_extract(e.value, '$.amount')), 0)
                   FROM json_each(b.fields_json, '$.extra_charges') e) AS extra_charges_paise,
-               {J.format('food_gst')} AS food_gst_paise
+               {J.format("food_gst")} AS food_gst_paise
         FROM bills b WHERE b.doc_type = 'food_delivery'""",
     "v_tax": f"""
         SELECT b.id AS bill_id, b.doc_type, b.vendor, b.gstin, b.bill_no, b.bill_date,
                strftime('%Y-%m', b.bill_date) AS bill_month,
                b.subtotal AS taxable_paise,
-               COALESCE({J.format('cgst')}, 0) AS cgst_paise,
-               COALESCE({J.format('sgst')}, 0) AS sgst_paise,
-               COALESCE({J.format('igst')}, 0) AS igst_paise,
+               COALESCE({J.format("cgst")}, 0) AS cgst_paise,
+               COALESCE({J.format("sgst")}, 0) AS sgst_paise,
+               COALESCE({J.format("igst")}, 0) AS igst_paise,
                b.tax AS gst_paise
         FROM bills b""",
     "v_vendors": """
