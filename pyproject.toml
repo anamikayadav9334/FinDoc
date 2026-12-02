@@ -6,28 +6,28 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "fastapi==0.115.6",
-    "uvicorn[standard]==0.34.0",
-    "sqlalchemy==2.0.36",
-    "alembic==1.14.0",
-    "pydantic==2.10.4",
-    "pydantic-settings==2.7.1",
-    "pillow==11.0.0",
+    "fastapi==0.165.0",
+    "uvicorn[standard]==0.55.0",
+    "sqlalchemy==2.1.9",
+    "alembic==1.20.1",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.3",
+    "pillow==11.3.0",
     "pypdfium2==4.30.0",
-    "python-multipart==0.0.20",
+    "python-multipart==0.0.34",
     "rapidocr-onnxruntime==1.4.4",
-    "onnxruntime==1.20.1",
-    "opencv-python-headless==4.10.0.84",
-    "pillow-heif==0.21.0",
-    "numpy==2.2.1",
-    "presidio-analyzer==2.2.355",
-    "cryptography==44.0.0",
+    "onnxruntime==1.32.0",
+    "opencv-python-headless==4.14.0.94",
+    "pillow-heif==0.22.0",
+    "numpy==2.4.6",
+    "presidio-analyzer==2.2.366",
+    "cryptography==44.0.3",
     "en-core-web-sm",
-    "litellm==1.69.3",
+    "litellm==1.111.1",
     "pyyaml==6.0.4",
-    "reportlab==4.2.5",
+    "reportlab==4.5.1",
     "openpyxl==3.1.5",
-    "sqlglot==26.0.1",
+    "sqlglot==26.33.0",
     "argon2-cffi==23.1.0",
 ]
 
@@ -36,10 +36,10 @@ findoc = "backend.main:run"
 
 [dependency-groups]
 dev = [
-    "pytest==8.3.4",
-    "httpx==0.28.1",
-    "ruff==0.8.6",
-    "mypy==1.14.1",
+    "pytest==8.4.2",
+    "httpx==0.29.0",
+    "ruff==0.17.6",
+    "mypy==1.20.2",
 ]
 
 [build-system]

@@ -15,7 +15,7 @@ def cost_paise(model: str, tokens_in: int, tokens_out: int, policy: Policy, usd_
     try:
         import litellm
 
-        usd_in, usd_out = litellm.cost_per_token(  # type: ignore[attr-defined]
+        usd_in, usd_out = litellm.cost_per_token(
             model=model, prompt_tokens=tokens_in, completion_tokens=tokens_out
         )
         usd = float(usd_in) + float(usd_out)

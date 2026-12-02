@@ -370,9 +370,13 @@ def test_policy_rules() -> None:
 
 def test_costs() -> None:
     assert cost_paise("ollama/qwen2.5:7b", 10_000, 1_000, Policy.LOCAL, 85) == 0
-    assert cost_paise("gemini/gemini-2.0-flash", 10_000, 1_000, Policy.FREE_HOSTED, 85) == 0
-    paid = cost_paise("gemini/gemini-2.0-flash", 10_000, 1_000, Policy.PAID, 85)
-    assert 5 <= paid <= 50  # ~ $0.0014 => ~12 paise
+    model = "gemini/gemini-3.1-flash-lite"  # the default Demo model, in LiteLLM's price map
+    assert cost_paise(model, 10_000, 1_000, Policy.FREE_HOSTED, 85) == 0
+    paid = cost_paise(model, 10_000, 1_000, Policy.PAID, 85)
+    assert 10 <= paid <= 80  # ~ $0.004 => ~34 paise
+    # A model missing from the price map (e.g. a retired one) uses the safe fallback price,
+    # so the spend cap still works.
+    assert cost_paise("gemini/gemini-2.0-flash", 1_000_000, 0, Policy.PAID, 85) == 8500
     assert cost_paise("unknown/model-x", 1_000_000, 0, Policy.PAID, 85) == 8500  # fallback $1/M
 
 

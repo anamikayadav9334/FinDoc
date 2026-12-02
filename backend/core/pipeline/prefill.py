@@ -22,7 +22,7 @@ AMOUNT_TOKEN = re.compile(
 )
 PERCENT = re.compile(r"(\d{1,2}(?:\.\d{1,2})?)\s?%")
 FOREIGN_CURRENCY = re.compile(r"(?:[$€£¥]|\b(?:USD|EUR|GBP|AED|SGD)\b)\s?\d")
-MONTH_NAMES = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+MONTH_NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 MONTHS = {m: i for i, m in enumerate(MONTH_NAMES, 1)}
 TOTAL_START = re.compile(r"(?i)\s*total\b")
 BUYER_LABEL = re.compile(r"(?i)\b(?:buyer|bill(?:ed)?\s+to|ship(?:ped)?\s+to|recipient|customer)\b")

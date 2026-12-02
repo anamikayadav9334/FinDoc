@@ -13,9 +13,9 @@ import threading
 import time
 from dataclasses import replace
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import select, update
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.adapters import crypto
@@ -74,7 +74,7 @@ class Worker:
                 .where(Job.status == JobStatus.RUNNING)
                 .values(status=JobStatus.QUEUED, updated_at=utcnow())
             )
-            return int(result.rowcount)
+            return int(cast("CursorResult[Any]", result).rowcount)
 
     def start(self) -> None:
         self.recover()
