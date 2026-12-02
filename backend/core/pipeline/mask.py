@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from backend.core.pipeline.pii_patterns import EMAIL, PHONE, UPI
+from backend.core.pipeline.pii_patterns import EMAIL, PHONE, UPI, digits, order_refs
 
 KINDS = ("NAME", "PHONE", "EMAIL", "ADDRESS", "UPI", "PAN", "AADHAAR", "CARD")
 MIN_PROPAGATE_LEN = 4
@@ -114,6 +114,11 @@ def find_leaks(text: str, known_values: Iterable[str]) -> list[str]:
         v = "".join(value.split()).casefold()
         if len(v) >= MIN_PROPAGATE_LEN and v in squashed:
             leaks.append(value)
+    refs = order_refs(text)
     for pattern in (EMAIL, UPI, PHONE):
-        leaks += [m.group(0) for m in pattern.finditer(text)]
+        leaks += [
+            m.group(0)
+            for m in pattern.finditer(text)
+            if not (pattern is PHONE and digits(m.group(0))[-10:] in {r[-10:] for r in refs})
+        ]
     return leaks

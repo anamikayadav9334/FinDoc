@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { TERMINAL, bulkConfirm, bulkDelete, listBills, type BillRow } from "../api";
+import { TERMINAL, bulkConfirm, bulkDelete, bulkRetryAi, listBills, type BillRow } from "../api";
 import { OutcomePill, TaxNote, billTitle } from "../components/Bits";
 import { docTypeLabel, inr, niceDate } from "../format";
 
@@ -10,6 +10,7 @@ const STATUSES: [string, string][] = [
   ["ready", "All correct (not confirmed)"],
   ["confirmed", "Confirmed"],
   ["needs_manual", "Needs manual entry"],
+  ["waiting_for_ai", "Waiting for AI"],
   ["duplicate_file", "Duplicate"],
 ];
 
@@ -53,6 +54,8 @@ export function BillsPage() {
 
   const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const allSelected = !!rows && rows.length > 0 && selected.length === rows.length;
+  const manualSelected =
+    rows?.filter((r) => selected.includes(r.id) && (r.status === "needs_manual" || r.status === "waiting_for_ai")).length ?? 0;
   const readySelected = rows?.filter((r) => selected.includes(r.id) && r.status === "ready").length ?? 0;
 
   async function onConfirm() {
@@ -61,6 +64,13 @@ export function BillsPage() {
       `${res.confirmed.length} bill(s) confirmed.` +
         (res.skipped.length ? ` ${res.skipped.length} skipped: only "All correct" bills can be confirmed in bulk.` : ""),
     );
+    setSelected([]);
+    load();
+  }
+
+  async function onRetryAi() {
+    const res = await bulkRetryAi(selected);
+    setMessage(`${res.queued.length} bill(s) sent to the AI again.`);
     setSelected([]);
     load();
   }
@@ -131,6 +141,11 @@ export function BillsPage() {
           <button type="button" className="btn btn--primary" disabled={readySelected === 0} onClick={onConfirm}>
             Confirm {readySelected || ""} all-correct
           </button>
+          {manualSelected > 0 && (
+            <button type="button" className="btn" onClick={onRetryAi}>
+              Try the AI again ({manualSelected})
+            </button>
+          )}
           <button type="button" className="btn btn--danger" onClick={onDelete}>
             Delete selected
           </button>

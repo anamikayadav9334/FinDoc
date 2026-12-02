@@ -25,6 +25,7 @@ from backend.core.pipeline.classify import classify_rules
 from backend.core.pipeline.extract import (
     boxes_to_redact,
     ground_confidence,
+    infer_flags,
     redact_image,
     repair_gstins,
 )
@@ -70,6 +71,7 @@ class DocStatus:
     CONFIRMED = "confirmed"
     UNSUPPORTED = "unsupported"
     NEEDS_MANUAL = "needs_manual"
+    WAITING_FOR_AI = "waiting_for_ai"  # AI busy/unreachable: retried automatically
     RECEIVED = "received"  # passed every step that exists so far (M2: intake only)
     REJECTED = "rejected"
     DUPLICATE_FILE = "duplicate_file"
@@ -337,34 +339,18 @@ def step_extract(ctx: StepContext, session: Session, doc: Document) -> StepOutco
     try:
         result = ctx.llm.complete(req)
     except LlmUnavailable as exc:
-        # No AI answer: pre-fill what plain rules can find, for the user to check and finish.
-        draft = prefill(doc.doc_type or "gst_invoice", text)
-        session.execute(delete(Extraction).where(Extraction.document_id == doc.id))
-        session.add(
-            Extraction(
-                document_id=doc.id,
-                status="prefill" if draft.found else "failed",
-                fields_json=json.dumps(draft.fields) if draft.found else "{}",
-                confidence_json=json.dumps({k: 0.5 for k in draft.found}),
-                notes="; ".join([*draft.warnings, *exc.reasons])[:2000],
-            )
-        )
-        log.info("document %s: AI unavailable, pre-filled %d fields", doc.id, len(draft.found))
-        if draft.found:
-            return StepOutcome(
-                DocStatus.NEEDS_MANUAL,
-                f"The AI couldn't read this bill, so FinDoc filled in {len(draft.found)} fields "
-                "from the bill text. Check each one against the original and fill the rest.",
-            )
-        return StepOutcome(
-            DocStatus.NEEDS_MANUAL,
-            "Couldn't read the fields reliably. Please type the key fields.",
-        )
+        if is_temporary(exc.reasons):
+            raise AiTemporarilyDown(exc.reasons) from exc  # the worker waits and retries
+        return ai_fallback(session, doc, text, exc.reasons)
     assert result.data is not None
     out = (FoodOut if food else GstOut).model_validate(result.data)
     bill = to_food_bill(out) if isinstance(out, FoodOut) else to_gst_invoice(out)
     repaired = repair_gstins(bill)
+    inferred = infer_flags(bill, text)
     confidence = ground_confidence(bill, text, out.confidence, repaired)
+    notes = [f"GSTIN repaired: {', '.join(repaired)}"] if repaired else []
+    if inferred:
+        notes.append(f"Read from the bill text: {', '.join(inferred)}")
     session.execute(delete(Extraction).where(Extraction.document_id == doc.id))
     session.add(
         Extraction(
@@ -376,13 +362,64 @@ def step_extract(ctx: StepContext, session: Session, doc: Document) -> StepOutco
             schema_version=SCHEMA_VERSION,
             fields_json=bill.model_dump_json(),
             confidence_json=json.dumps(confidence),
-            notes=f"GSTIN repaired: {', '.join(repaired)}" if repaired else "",
+            notes="; ".join(notes),
             cached=result.cached,
             tokens=result.tokens_in + result.tokens_out,
             cost_paise=result.cost_paise,
         )
     )
     return StepOutcome()
+
+
+class AiTemporarilyDown(RuntimeError):
+    """The AI service is busy or unreachable (rate limit, 5xx, timeout, no connection)."""
+
+    def __init__(self, reasons: list[str]) -> None:
+        super().__init__("; ".join(reasons)[:500])
+        self.reasons = reasons
+
+
+_TEMPORARY = (
+    "HTTP 429", "HTTP 408", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504", "Timeout",
+    "RateLimit", "ServiceUnavailable", "InternalServerError", "APIConnectionError",
+    "ConnectionError", "skipped after repeated failures",
+)  # fmt: skip
+
+
+def is_temporary(reasons: list[str]) -> bool:
+    """True when every model failed for a reason that usually passes (busy, down, offline).
+    No candidate at all (e.g. Ollama not running) also counts: start it and FinDoc resumes."""
+    return all(any(t in r for t in _TEMPORARY) for r in reasons)
+
+
+def masked_text(session: Session, doc: Document) -> str:
+    return _masked_text(session, doc)[1]
+
+
+def ai_fallback(session: Session, doc: Document, text: str, reasons: list[str]) -> StepOutcome:
+    """No AI answer: pre-fill what plain rules can find, for the user to check and finish."""
+    draft = prefill(doc.doc_type or "gst_invoice", text)
+    session.execute(delete(Extraction).where(Extraction.document_id == doc.id))
+    session.add(
+        Extraction(
+            document_id=doc.id,
+            status="prefill" if draft.found else "failed",
+            fields_json=json.dumps(draft.fields) if draft.found else "{}",
+            confidence_json=json.dumps({k: 0.5 for k in draft.found}),
+            notes="; ".join([*draft.warnings, *reasons])[:2000],
+        )
+    )
+    log.info("document %s: AI unavailable, pre-filled %d fields", doc.id, len(draft.found))
+    if draft.found:
+        return StepOutcome(
+            DocStatus.NEEDS_MANUAL,
+            f"The AI couldn't read this bill, so FinDoc filled in {len(draft.found)} fields "
+            "from the bill text. Check each one against the original and fill the rest.",
+        )
+    return StepOutcome(
+        DocStatus.NEEDS_MANUAL,
+        "Couldn't read the fields reliably. Please type the key fields.",
+    )
 
 
 def bill_from_json(fields_json: str, doc_type: str | None) -> FoodBill | GstInvoice:

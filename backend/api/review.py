@@ -306,6 +306,63 @@ def bulk_confirm(request: Request, body: Ids) -> dict[str, Any]:
     return {"confirmed": done, "skipped": skipped}
 
 
+RETRYABLE = {DocStatus.NEEDS_MANUAL, DocStatus.WAITING_FOR_AI, DocStatus.FAILED}
+
+
+def _retry_ai(s: Session, doc: Document) -> bool:
+    """Run the AI steps again for a bill the AI couldn't read (e.g. it was down)."""
+    from backend.adapters.db.models import Job, utcnow
+    from backend.worker.runner import JobStatus
+
+    if doc.status not in RETRYABLE:
+        return False
+    job = s.scalar(select(Job).where(Job.document_id == doc.id))
+    if job is None:
+        job = Job(document_id=doc.id, step="classify", status=JobStatus.QUEUED, attempts=0)
+        s.add(job)
+    job.step = "classify" if doc.doc_type in (None, "unsupported") else "extract"
+    job.status = JobStatus.QUEUED
+    job.attempts = 0
+    job.run_after = utcnow()
+    job.last_error = ""
+    s.execute(delete(Extraction).where(Extraction.document_id == doc.id))
+    s.execute(delete(Check).where(Check.document_id == doc.id))
+    doc.status = DocStatus.QUEUED
+    doc.status_reason = "Trying the AI again."
+    return True
+
+
+def _notify(request: Request) -> None:
+    worker = getattr(request.app.state, "worker", None)
+    if worker is not None:
+        worker.notify()
+
+
+@router.post("/documents/{doc_id}/retry-ai")
+def retry_ai(request: Request, doc_id: int) -> dict[str, Any]:
+    with request.app.state.sessions() as s:
+        doc = _doc_or_404(s, doc_id)
+        if not _retry_ai(s, doc):
+            raise HTTPException(409, "Only bills the AI couldn't read can be sent to the AI again.")
+        s.add(AuditLog(action="retry_ai", target=f"document:{doc.id}", details="{}"))
+        s.commit()
+    _notify(request)
+    return {"status": "queued"}
+
+
+@router.post("/documents/bulk-retry-ai")
+def bulk_retry_ai(request: Request, body: Ids) -> dict[str, Any]:
+    queued: list[int] = []
+    skipped: list[int] = []
+    with request.app.state.sessions() as s:
+        for doc_id in body.ids:
+            doc = s.get(Document, doc_id)
+            (queued if doc is not None and _retry_ai(s, doc) else skipped).append(doc_id)
+        s.commit()
+    _notify(request)
+    return {"queued": queued, "skipped": skipped}
+
+
 @router.post("/documents/bulk-delete")
 def bulk_delete(request: Request, body: Ids) -> JSONResponse:
     from backend.api.documents import delete_document

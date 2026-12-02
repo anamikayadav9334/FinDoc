@@ -2,7 +2,28 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/). Rule files carry their own versions (`rules/*.yaml`), so a GST change can ship as a rules-only release.
 
-## v0.1.0 — first release
+## v0.1.0 — first release (2 December 2026)
+
+### Fixes from testing a real Zomato bill
+
+**Checks**
+- A single "Taxes" line (food GST + GST on fees) is checked as one figure: e.g. ₹16.89 = 5% on food (₹14.20) + 18% on the platform fee (₹2.70). No more false "wrong GST rate" alarms.
+- "Free Delivery with Gold" and similar waivers are a delivery discount: no delivery GST is due and the total adds up.
+- Restaurant slips that say GST is paid by the platform under section 9(5) are no longer flagged for missing GST.
+- Donations (e.g. Feeding India) are not counted as extra charges.
+- Whole-rupee amounts printed without decimals ("284") count as found, so correct bills aren't sent for review.
+
+**Privacy (masking)**
+- Delivery addresses that wrap over several lines are masked in full (before, only the line with the label was).
+- "Restaurant Name:" and similar labels no longer mark a business as a person.
+- A delivery partner's name is masked like the customer's.
+- Order IDs shaped like phone numbers (e.g. Zomato's 10-digit IDs) are kept, so duplicates are still caught; real phone numbers are still masked.
+
+**When the AI is down**
+- Rate limits, server errors and timeouts now show **Waiting for AI** and retry automatically after 1, 5, 15, 30 and 60 minutes, then fall back to the pre-filled manual form.
+- New **Try the AI again** button for bills that need manual entry (also in bulk on Bills & review).
+
+### Everything in the first release
 
 **Reading and checking**
 - Upload PDFs, scans, phone photos and screenshots (Demo mode: the 20 fake sample bills).

@@ -46,7 +46,10 @@
     "food_gst_rate": "5",
     "discount": 0,
     "coupon_code": null,
-    "total": 69492
+    "total": 69492,
+    "delivery_discount": 0,
+    "taxes_combined": false,
+    "gst_by_operator": false
   },
   "errors": [],
   "duplicate_of": null,

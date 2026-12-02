@@ -29,6 +29,7 @@ export type DocStatus =
   | "extracted"
   | "unsupported"
   | "needs_manual"
+  | "waiting_for_ai"
   | "checking"
   | "ready"
   | "needs_review"
@@ -224,6 +225,11 @@ export const getDashboard = () => fetch("/api/dashboard").then((r) => json<Dashb
 
 export const bulkConfirm = (ids: number[]) =>
   post("/api/documents/bulk-confirm", { ids }).then((r) => json<{ confirmed: number[]; skipped: number[] }>(r));
+
+export const retryAi = (id: number) => post(`/api/documents/${id}/retry-ai`, {}).then((r) => json<{ status: string }>(r));
+
+export const bulkRetryAi = (ids: number[]) =>
+  post("/api/documents/bulk-retry-ai", { ids }).then((r) => json<{ queued: number[]; skipped: number[] }>(r));
 
 export const bulkDelete = (ids: number[]) =>
   post("/api/documents/bulk-delete", { ids }).then((r) => json<{ deleted: number[] }>(r));

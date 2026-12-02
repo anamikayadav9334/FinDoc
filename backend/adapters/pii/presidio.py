@@ -93,6 +93,17 @@ BUSINESS_WORDS = re.compile(
     r"|express|junction|bakery|clinic|studio|sold\s+by|from|seller|billed\s+to|bill\s+to|to:|for)\b"
 )
 AMOUNT = re.compile(r"\d[\d,]*\.\d{2}\b")
+# "Restaurant Name: Roll Point" is a business, not a person.
+BUSINESS_BEFORE_NAME_LABEL = re.compile(
+    r"(?i)\b(?:restaurant|shop|store|seller|vendor|hotel|company|business|outlet|merchant|firm"
+    r"|brand|product|item|dish|bank|branch|platform)(?:'s)?\s*$"
+)
+ADDRESS_WORDS = re.compile(
+    r"(?i)\b(?:university|college|hostel|bhawan|bhavan|colony|apartments?|tower|sector|nagar|marg"
+    r"|road|rd|street|st|lane|complex|phase|block|floor|flat|house|near|opp|village|district"
+    r"|society|residency|enclave|layout|chowk|gali|mohalla|india)\b"
+)
+LABEL_LINE = re.compile(r"^[^:\n]{2,40}:\s")
 NOT_NAMES = {"Order", "Invoice", "Total", "Tax", "Date", "Bill", "Item", "Qty", "Amount", "Paid"}
 
 
@@ -126,6 +137,9 @@ class _LabeledNameRecognizer(EntityRecognizer):
     ) -> list[RecognizerResult]:
         out = []
         for m in LABELED_NAME.finditer(text):
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            if BUSINESS_BEFORE_NAME_LABEL.search(text[line_start : m.start()]):
+                continue  # "Restaurant Name:", "Shop Name:" ... label a business
             name = m.group("name")
             words = name.split()
             while words and words[-1] in NOT_NAMES:
@@ -160,6 +174,7 @@ class _AddressRecognizer(EntityRecognizer):
         out = []
         for m in ADDRESS_LABEL.finditer(text):
             out.append(RecognizerResult("IN_ADDRESS", m.start("addr"), m.end("addr"), 0.9))
+            out += _address_continuation(text, m.start())
         for pin in P.PIN_CODE.finditer(text):
             line_start = text.rfind("\n", 0, pin.start()) + 1
             # The address starts after the last label/separator on this line.
@@ -177,6 +192,34 @@ class _AddressRecognizer(EntityRecognizer):
 
 
 HEADER_LINES = 3
+CONTINUATION_LINES = 3
+
+
+def _is_address_fragment(line: str) -> bool:
+    stripped = line.strip()
+    if len(stripped) < 6 or LABEL_LINE.match(stripped) or AMOUNT.search(stripped):
+        return False
+    return stripped.count(",") >= 1 or bool(ADDRESS_WORDS.search(stripped))
+
+
+def _address_continuation(text: str, label_pos: int) -> list[RecognizerResult]:
+    """Addresses wrap: mask the address-looking lines right above and below an
+    'Address:' label line (OCR often puts the label on the last line of the block)."""
+    starts = [0] + [i + 1 for i, ch in enumerate(text) if ch == "\n"]
+    line_no = text.count("\n", 0, label_pos)
+    out = []
+    for step in (-1, 1):
+        n = line_no + step
+        while 0 <= n < len(starts) and abs(n - line_no) <= CONTINUATION_LINES:
+            start = starts[n]
+            end = text.find("\n", start)
+            end = len(text) if end == -1 else end
+            if not _is_address_fragment(text[start:end]):
+                break
+            lead = len(text[start:end]) - len(text[start:end].lstrip())
+            out.append(RecognizerResult("IN_ADDRESS", start + lead, end, 0.85))
+            n += step
+    return out
 
 
 def _person_line_ok(text: str, start: int, end: int) -> bool:
@@ -230,9 +273,17 @@ class PresidioDetector:
         with self._lock:
             results = self._engine.analyze(text=text, language="en", entities=list(ENTITY_TO_KIND))
         spans = []
+        refs = P.order_refs(text)
         for r in results:
+            if r.entity_type in ("IN_PHONE", "IN_AADHAAR", "CREDIT_CARD") and (
+                P.digits(text[r.start : r.end])[-10:] in {x[-10:] for x in refs}
+            ):
+                continue  # an order/bill reference, not personal
             if r.entity_type == "PERSON":
                 source = (r.recognition_metadata or {}).get("recognizer_name", "")
+                newline = text.find("\n", r.start, r.end)
+                if newline != -1:  # a name never runs onto the next line
+                    r.end = newline
                 if source == "SpacyRecognizer" and not _person_line_ok(text, r.start, r.end):
                     continue
             # A UPI match that is really an email's prefix is handled by overlap resolution.

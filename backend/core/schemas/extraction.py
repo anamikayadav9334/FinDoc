@@ -30,7 +30,7 @@ class LineOut(_Out):
 
 
 class ChargeOut(_Out):
-    kind: Literal["surge", "rain", "small_order", "late_night", "other"] = "other"
+    kind: Literal["surge", "rain", "small_order", "late_night", "donation", "other"] = "other"
     label: str
     amount: Rupees
 
@@ -55,6 +55,9 @@ class FoodOut(_Out):
     discount: Rupees = Decimal(0)
     coupon_code: str | None = None
     total: Rupees
+    delivery_discount: Rupees = Decimal(0)
+    taxes_combined: bool = False
+    gst_by_operator: bool = False
     confidence: dict[str, float] = Field(default_factory=dict)
 
 
@@ -117,6 +120,9 @@ def to_food_bill(o: FoodOut) -> FoodBill:
         discount=_p(abs(o.discount)),
         coupon_code=o.coupon_code,
         total=_p(o.total),
+        delivery_discount=_p(abs(o.delivery_discount)),
+        taxes_combined=o.taxes_combined,
+        gst_by_operator=o.gst_by_operator,
     )
 
 

@@ -17,7 +17,11 @@ pytestmark = pytest.mark.full_pipeline
 
 def test_manual_entry_for_unreadable_bill(tmp_path: Path) -> None:
     settings = make_settings(
-        tmp_path, findoc_mode="demo", ocr_models_dir=MODELS, gemini_api_key="k"
+        tmp_path,
+        findoc_mode="demo",
+        ocr_models_dir=MODELS,
+        gemini_api_key="k",
+        ai_retry_delays_s=[],
     )
     with TestClient(create_app(settings, frontend_dist=tmp_path / "none")) as c:
 

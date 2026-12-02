@@ -290,7 +290,20 @@ def test_no_model_available_means_needs_manual(tmp_path: Path) -> None:
         c.app.state.llm.transport = down  # type: ignore[attr-defined]
         sid = c.get("/api/samples").json()[0]["id"]
         c.post(f"/api/samples/{sid}/process")
-        worker(c).run_pending()
+        w = worker(c)
+        w.run_pending()
+        # AI offline: wait and retry automatically (spec section 17), not manual entry yet.
+        d = c.get("/api/documents").json()[0]
+        assert d["status"] == "waiting_for_ai" and "try again at" in d["status_reason"]
+        from sqlalchemy import update
+
+        from backend.adapters.db.models import Job, utcnow
+
+        sessions = c.app.state.sessions  # type: ignore[attr-defined]
+        for _ in range(len(settings.ai_retry_delays_s)):  # every retry fails too
+            with sessions.begin() as s:
+                s.execute(update(Job).values(run_after=utcnow()))
+            w.run_pending()
         d = c.get("/api/documents").json()[0]
         assert d["status"] == "needs_manual" and "filled in" in d["status_reason"]
         # The AI was down, so plain rules pre-filled the form from the bill text.

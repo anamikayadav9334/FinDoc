@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     worker_autostart: bool = True
     worker_threads: int = Field(default=1, ge=1, le=16)
     job_max_attempts: int = Field(default=3, ge=1)
+    # When the AI service is down or busy (429/5xx/timeouts), wait and try again after
+    # these many seconds; after the last one, fall back to manual entry with pre-fill.
+    ai_retry_delays_s: list[int] = [60, 300, 900, 1800, 3600]
     intake_timeout_s: float = Field(default=30, gt=0)
 
     ocr_timeout_s: float = Field(default=60, gt=0)  # per page

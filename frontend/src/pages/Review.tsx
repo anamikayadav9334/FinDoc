@@ -6,6 +6,7 @@ import {
   getReview,
   listBills,
   recheck,
+  retryAi,
   type Box,
   type CheckRow,
   type ReviewData,
@@ -378,6 +379,19 @@ export function ReviewPage() {
     }
   }
 
+  async function onRetryAi() {
+    setBusy(true);
+    try {
+      await retryAi(docId);
+      setSaved("Sent to the AI again. This page updates when it's read.");
+      window.setTimeout(load, 1500);
+    } catch (e) {
+      setErrors([{ key: "_", message: (e as Error).message }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onDelete() {
     if (!window.confirm(`Delete ${data!.document.filename}? This removes the file and everything read from it.`)) return;
     await deleteDocument(docId);
@@ -528,15 +542,27 @@ export function ReviewPage() {
                   Cancel changes
                 </button>
               ) : null}
+              {status === "needs_manual" && (
+                <button type="button" className="btn" disabled={busy} onClick={onRetryAi}>
+                  Try the AI again
+                </button>
+              )}
               <button type="button" className="btn btn--danger" onClick={onDelete}>
                 Delete bill
               </button>
             </div>
           )}
           {!docType && reviewable && (
-            <button type="button" className="btn btn--danger" onClick={onDelete}>
-              Delete bill
-            </button>
+            <div className="button-row">
+              {status === "needs_manual" && (
+                <button type="button" className="btn" disabled={busy} onClick={onRetryAi}>
+                  Try the AI again
+                </button>
+              )}
+              <button type="button" className="btn btn--danger" onClick={onDelete}>
+                Delete bill
+              </button>
+            </div>
           )}
           <TaxNote>Your fixes are saved to make future checks better.</TaxNote>
         </section>

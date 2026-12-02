@@ -71,6 +71,14 @@ def ground_confidence(
             out[field] = conf
             continue
         found = _squash(value) in page or _squash(value.replace(",", "")) in page
+        if not found and re.fullmatch(r"[\d,]+\.00", value):
+            # Whole rupees are often printed without decimals ("284" for 284.00), as a
+            # separate number (so "284" never matches inside "2840" or "28400").
+            whole = value[:-3]
+            found = any(
+                re.search(rf"(?<![\d.,]){re.escape(v)}(?![\d]|[.,]\d)", text)
+                for v in {whole, whole.replace(",", "")}
+            )
         if not found and field == "food_gst" and isinstance(bill, FoodBill) and bill.food_gst:
             # Often printed only as CGST + SGST halves, never as one figure.
             half = format_inr(bill.food_gst // 2)
@@ -129,3 +137,35 @@ def redact_image(jpeg: bytes, boxes: list[list[int]], pad: int = 4) -> bytes:
     if not ok:
         raise ValueError("could not encode page image")
     return bytes(buf.tobytes())
+
+
+_SECTION_9_5 = re.compile(
+    r"(?i)section\s*9\s*\(\s*5\s*\)|tax(?:es)?\s+(?:to\s+be\s+)?paid\s+.*\bby\s+(?:the\s+)?e\.?c\.?o\b"
+)
+_LONE_TAXES = re.compile(r"(?im)^\s*taxes?\b(?!\s*(?:\(|on|&))")
+_SPLIT_GST = re.compile(r"(?i)\b(?:cgst|sgst|igst|utgst|gst\s+on)\b")
+_FREE_DELIVERY = re.compile(r"(?i)free\s+delivery|delivery\s+(?:discount|waived|free)")
+
+
+def infer_flags(bill: FoodBill | GstInvoice, text: str) -> list[str]:
+    """Safety net for flags the model may miss, read from the bill's own (masked) text."""
+    if not isinstance(bill, FoodBill):
+        return []
+    set_ = []
+    if not bill.gst_by_operator and bill.food_gst == 0 and _SECTION_9_5.search(text):
+        bill.gst_by_operator = True
+        set_.append("gst_by_operator")
+    if not bill.taxes_combined and _LONE_TAXES.search(text) and not _SPLIT_GST.search(text):
+        bill.taxes_combined = True
+        set_.append("taxes_combined")
+    if (
+        not bill.delivery_discount
+        and bill.discount
+        and bill.discount == bill.delivery_fee
+        and _FREE_DELIVERY.search(text)
+    ):
+        bill.delivery_discount, bill.discount = bill.discount, 0
+        if bill.coupon_code and _FREE_DELIVERY.search(bill.coupon_code):
+            bill.coupon_code = None
+        set_.append("delivery_discount")
+    return set_
