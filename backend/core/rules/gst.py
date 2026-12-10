@@ -94,6 +94,10 @@ def tax_math(b: GstInvoice, rule: RuleDef, ctx: Context) -> CheckResult:
             groups[ln.gst_rate] = groups.get(ln.gst_rate, 0) + ln.amount
     if groups:
         expected_tax = sum(percent_of(v, r) for r, v in groups.items())
+        if len(groups) == 1 and abs(tax - expected_tax) > ctx.tolerance:
+            # One rate: the printed taxable value is a second base. When it fits, a wrong
+            # line amount is line_math's problem; reporting it here too counts it twice.
+            expected_tax = percent_of(b.taxable_value, next(iter(groups)))
         if abs(tax - expected_tax) > ctx.tolerance:
             rates = ", ".join(pct(r) for r in sorted(groups))
             msg = (

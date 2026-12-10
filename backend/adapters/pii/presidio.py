@@ -34,6 +34,7 @@ SPACY_MODEL = "en_core_web_sm"
 ENTITY_TO_KIND = {
     "PERSON": "NAME",
     "IN_PHONE": "PHONE",
+    "IN_LANDLINE": "PHONE",
     "EMAIL_ADDRESS": "EMAIL",
     "IN_UPI": "UPI",
     "IN_PAN": "PAN",
@@ -103,6 +104,16 @@ ADDRESS_WORDS = re.compile(
     r"|road|rd|street|st|lane|complex|phase|block|floor|flat|house|near|opp|village|district"
     r"|society|residency|enclave|layout|chowk|gali|mohalla|india)\b"
 )
+STATES = re.compile(
+    r"(?i)\b(?:andhra\s+pradesh|arunachal\s+pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana"
+    r"|himachal\s+pradesh|jharkhand|karnataka|kerala|madhya\s+pradesh|maharashtra|manipur"
+    r"|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil\s+nadu|telangana|tripura"
+    r"|uttar\s+pradesh|uttarakhand|west\s+bengal|delhi|jammu|kashmir|ladakh|puducherry"
+    r"|chandigarh)\b"
+)
+STREET_WORDS = re.compile(
+    r"(?i)\b(?:flat|house|road|rd|street|nagar|sector|block|lane|floor|apartment|colony)\b"
+)
 LABEL_LINE = re.compile(r"^[^:\n]{2,40}:\s")
 NOT_NAMES = {"Order", "Invoice", "Total", "Tax", "Date", "Bill", "Item", "Qty", "Amount", "Paid"}
 
@@ -162,7 +173,9 @@ class _AddressRecognizer(EntityRecognizer):
 
     def __init__(self) -> None:
         super().__init__(
-            supported_entities=["IN_ADDRESS"], name="IndianAddress", supported_language="en"
+            supported_entities=["IN_ADDRESS", "PERSON"],
+            name="IndianAddress",
+            supported_language="en",
         )
 
     def load(self) -> None:
@@ -182,12 +195,15 @@ class _AddressRecognizer(EntityRecognizer):
             for sep in re.finditer(r"(?:[|:]|\s{3,})", text[line_start : pin.start()]):
                 seg_start = line_start + sep.end()
             segment = text[seg_start : pin.end()]
-            if segment.count(",") >= 2 or re.search(
-                r"(?i)\b(?:flat|house|road|rd|street|nagar|sector|block|lane|floor|apartment|colony)\b",
-                segment,
+            if (
+                segment.count(",") >= 2
+                or STREET_WORDS.search(segment)
+                or (segment.count(",") >= 1 and STATES.search(segment))
             ):
                 start = seg_start + (len(segment) - len(segment.lstrip()))
                 out.append(RecognizerResult("IN_ADDRESS", start, pin.end(), 0.85))
+                if seg_start == line_start:  # no label on the PIN line: the block wraps up
+                    out += _address_block_above(text, line_start)
         return out
 
 
@@ -199,7 +215,52 @@ def _is_address_fragment(line: str) -> bool:
     stripped = line.strip()
     if len(stripped) < 6 or LABEL_LINE.match(stripped) or AMOUNT.search(stripped):
         return False
-    return stripped.count(",") >= 1 or bool(ADDRESS_WORDS.search(stripped))
+    return (
+        stripped.count(",") >= 1
+        or bool(ADDRESS_WORDS.search(stripped))
+        or bool(STATES.search(stripped))
+    )
+
+
+def _line_bounds(text: str, n: int, starts: list[int]) -> tuple[int, int]:
+    end = text.find("\n", starts[n])
+    return starts[n], len(text) if end == -1 else end
+
+
+def _looks_like_business_name(line: str) -> bool:
+    """'Thali House', 'Royal Handloom House Pvt Ltd': a shop's name line, not its street."""
+    return bool(BUSINESS_WORDS.search(line)) and not re.search(r"[,\d]", line)
+
+
+def _address_block_above(text: str, pin_line_start: int) -> list[RecognizerResult]:
+    """An unlabeled address ending in a PIN ("12, Lotus Residency, / Lucknow, UP - 226010"):
+    mask the address lines above it, and a bare name line sitting right on top of the
+    block ("Riya Shah"), which is how restaurant slips print the customer."""
+    starts = [0] + [i + 1 for i, ch in enumerate(text) if ch == "\n"]
+    n = text.count("\n", 0, pin_line_start) - 1
+    out = []
+    while n >= 0 and text.count("\n", 0, pin_line_start) - n <= CONTINUATION_LINES:
+        start, end = _line_bounds(text, n, starts)
+        line = text[start:end]
+        if not _is_address_fragment(line) or _looks_like_business_name(line):
+            break
+        lead = len(line) - len(line.lstrip())
+        out.append(RecognizerResult("IN_ADDRESS", start + lead, end, 0.85))
+        n -= 1
+    if n >= 0:
+        start, end = _line_bounds(text, n, starts)
+        line = text[start:end]
+        lead = len(line) - len(line.lstrip())
+        name_start, name_end = start + lead, start + len(line.rstrip())
+        if (
+            name_end > name_start
+            and re.fullmatch(rf"{NAME_WORD}(?:[ \t]+{NAME_WORD}){{1,3}}", line.strip())
+            and not STATES.search(line)
+            and not ADDRESS_WORDS.search(line)
+            and _person_line_ok(text, name_start, name_end)
+        ):
+            out.append(RecognizerResult("PERSON", name_start, name_end, 0.8))
+    return out
 
 
 def _address_continuation(text: str, label_pos: int) -> list[RecognizerResult]:
@@ -254,6 +315,7 @@ class PresidioDetector:
             _ValidatedPattern("EMAIL_ADDRESS", P.EMAIL, score=0.95),
             _ValidatedPattern("IN_UPI", P.UPI, score=0.9),
             _ValidatedPattern("IN_PHONE", P.PHONE, score=0.85),
+            _ValidatedPattern("IN_LANDLINE", P.LANDLINE, score=0.8),
             _ValidatedPattern("IN_PAN", P.PAN, score=0.9),
             _ValidatedPattern("IN_AADHAAR", P.AADHAAR, P.verhoeff_ok, score=0.9),
             _ValidatedPattern("CREDIT_CARD", P.CARD, P.luhn_ok, score=0.9),

@@ -24,6 +24,10 @@ def _shift_month(d: date, months: int) -> tuple[int, int]:
     return total // 12, total % 12 + 1
 
 
+def _quarter(year: int, first_month: int) -> tuple[date, date]:
+    return date(year, first_month, 1), _month_range(year, first_month + 2)[1]
+
+
 def _fy_start(d: date) -> int:
     """Indian financial year starts on 1 April."""
     return d.year if d.month >= 4 else d.year - 1
@@ -59,6 +63,12 @@ def resolve(question: str, today: date) -> str:
     week_start = today - timedelta(days=today.weekday())
     add(r"\bthis week\b", (week_start, today))
     add(r"\blast week\b", (week_start - timedelta(days=7), week_start - timedelta(days=1)))
+    # Quarters: Jan-Mar, Apr-Jun, Jul-Sep, Oct-Dec (the same blocks as financial-year
+    # quarters, so "Q3 of the FY" and "this quarter" in October agree).
+    qy, qm = today.year, (today.month - 1) // 3 * 3 + 1
+    add(r"\b(?:this|current) quarter\b", _quarter(qy, qm))
+    py, pm = _shift_month(date(qy, qm, 1), -3)
+    add(r"\b(?:last|previous) quarter\b", _quarter(py, pm))
     m = re.search(r"\b(?:last|past) (\d{1,3}) days\b", q, re.I)
     if m:
         add(re.escape(m.group(0)), (today - timedelta(days=int(m.group(1)) - 1), today))

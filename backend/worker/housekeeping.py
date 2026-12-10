@@ -24,10 +24,18 @@ def delete_original(s: Session, storage: FileStorage, doc: Document, now: dateti
         return False
     doc.original_deleted_at = now
     # Column-only reads: page text is encrypted and may not be readable (app locked).
-    for (key,) in s.execute(select(Page.image_key).where(Page.document_id == doc.id)):
-        if key:
-            storage.delete(key)
+    keys = [k for (k,) in s.execute(select(Page.image_key).where(Page.document_id == doc.id)) if k]
     s.execute(update(Page).where(Page.document_id == doc.id).values(image_key=""))
+    # Page images are named after the file's content, so another bill from the same
+    # file can point at the same images: keep any image another page still uses.
+    shared = set(
+        s.scalars(
+            select(Page.image_key).where(Page.image_key.in_(keys), Page.document_id != doc.id)
+        )
+    )
+    for key in keys:
+        if key not in shared:
+            storage.delete(key)
     still_needed = s.scalar(
         select(Document.id).where(
             Document.sha256 == doc.sha256,

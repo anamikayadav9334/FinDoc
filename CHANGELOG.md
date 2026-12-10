@@ -2,6 +2,21 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/). Rule files carry their own versions (`rules/*.yaml`), so a GST change can ship as a rules-only release.
 
+## v0.1.1 — bug fixes (10 December 2026)
+
+**Privacy (masking)**
+- A phone number after a platform name ("Swiggy: 9876543210") is now masked. Only the bracket form ("Zomato[…]") counts as an order ID.
+- An address with no "Address:" label (lines ending in a PIN code, e.g. "…, Lucknow, Uttar Pradesh - 226010") is masked in full, along with the name line printed right above it. Shop names above their own address are kept.
+- Landline numbers with an STD code ("0522-2345678", "(011) 23456789") are masked. Invoice numbers like "INV-0012-345678" are not touched.
+
+**Checks**
+- One misread line amount on a single-rate GST invoice is reported once (as a line problem), not twice. Tax is checked against the printed taxable value as well as the lines.
+
+**Other**
+- Auto-delete no longer removes page images that another bill from the same file still uses.
+- Ask FinDoc understands "this quarter" and "last quarter".
+- SECURITY.md: set a PIN before opening FinDoc to your network.
+
 ## v0.1.0 — first release (2 December 2026)
 
 ### Fixes from testing a real Zomato bill

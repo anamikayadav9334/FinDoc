@@ -30,6 +30,11 @@ PHONE = re.compile(
     + r"(?:[6-9]\d{4}[\s\-]?\d{5}|[6-9]\d{2}[\s\-]?\d{3}[\s\-]?\d{4})"
     + _NUM_END
 )
+# Landline with STD code ("0522-2345678", "011 23456789"). The separator is required and
+# a hyphen/slash/letter before the 0 is refused, so "INV-0012-345678" never matches.
+LANDLINE = re.compile(
+    r"(?:\+\s?91[\s\-]?\(?|(?<![A-Za-z0-9\-/])\(?0)[1-9]\d{1,3}\)?[\s\-]\d{6,8}" + _NUM_END
+)
 PAN = re.compile(_B + r"[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z]" + _E)
 AADHAAR = re.compile(_B + r"[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}" + _NUM_END)
 CARD = re.compile(_B + r"(?:\d[\s\-]?){12,18}\d" + _NUM_END)
@@ -86,10 +91,12 @@ class Rule:
 # A long number right after an order/bill/invoice label, a barcode label, or a platform
 # name ("Zomato[7012345678]") is an order reference, not a phone number, even when it
 # has a phone number's shape. Masking and the final leak check both use this.
+# The platform name only counts in its bracket form: "Swiggy: 9876543210" is a phone.
 ORDER_REF = re.compile(
-    r"(?i)(?:order\s*(?:id|no\.?|number|#)|bill\s*(?:no\.?|number)|invoice\s*(?:no\.?|number|#)"
-    r"|barcode|txn\s*id|transaction\s*id|ref(?:erence)?\s*(?:no\.?|id)|zomato|swiggy|blinkit|zepto)"
-    r"\s*[:#\-\[(]*\s*(?P<num>\d[\d ]{6,22}\d)"
+    r"(?i)(?:(?:order\s*(?:id|no\.?|number|#)|bill\s*(?:no\.?|number)|invoice\s*(?:no\.?|number|#)"
+    r"|barcode|txn\s*id|transaction\s*id|ref(?:erence)?\s*(?:no\.?|id))\s*[:#\-\[(]*"
+    r"|(?:zomato|swiggy|blinkit|zepto)\s*[\[(])"
+    r"\s*(?P<num>\d[\d ]{6,22}\d)"
 )
 
 
@@ -104,6 +111,7 @@ LOG_RULES = [
     Rule("CARD", CARD, luhn_ok),
     Rule("AADHAAR", AADHAAR, verhoeff_ok),
     Rule("PHONE", PHONE),
+    Rule("PHONE", LANDLINE),
     Rule("PAN", PAN),
 ]
 
