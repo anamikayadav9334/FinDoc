@@ -6,12 +6,12 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "fastapi==0.165.0",
+    "fastapi==0.165.1",
     "uvicorn[standard]==0.55.0",
     "sqlalchemy==2.1.9",
     "alembic==1.20.1",
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.3",
+    "pydantic-settings==2.16.4",
     "pillow==11.3.0",
     "pypdfium2==4.30.0",
     "python-multipart==0.0.34",
@@ -19,11 +19,11 @@ dependencies = [
     "onnxruntime==1.32.0",
     "opencv-python-headless==4.14.0.94",
     "pillow-heif==0.22.0",
-    "numpy==2.4.6",
+    "numpy==2.5.5",
     "presidio-analyzer==2.2.366",
     "cryptography==44.0.3",
     "en-core-web-sm",
-    "litellm==1.111.1",
+    "litellm==1.112.1",
     "pyyaml==6.0.4",
     "reportlab==4.5.1",
     "openpyxl==3.1.5",
